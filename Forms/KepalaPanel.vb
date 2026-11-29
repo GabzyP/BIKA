@@ -1,97 +1,118 @@
-Imports MaterialSkin.Controls
 Imports System.Text.Json
 Imports System.Text.Json.Nodes
 Imports LiveChartsCore
 Imports LiveChartsCore.SkiaSharpView
-Imports LiveChartsCore.SkiaSharpView.WinForms
 
 Public Class KepalaPanel
-    Inherits UserControl
-    Private ReadOnly lblKpi As New Label With {.Dock = DockStyle.Top, .Height = 150, .Font = New Font("Segoe UI", 11), .Padding = New Padding(10)}
-    Private ReadOnly chart As New CartesianChart With {.Dock = DockStyle.Fill}
-    Private ReadOnly gKarantina As DataGridView = MakeGrid()
-    Private ReadOnly gKoleksi As DataGridView = MakeGrid()
-    Private ReadOnly flSel As New FlowLayoutPanel With {.Dock = DockStyle.Top, .Height = 210, .Padding = New Padding(6)}
-    Private ReadOnly gInv As DataGridView = MakeGrid()
-    Private ReadOnly gMaster As DataGridView = MakeGrid()
-    Private ReadOnly cTabel As MaterialComboBox = Combo("Tabel master", 260)
-    Private ReadOnly gLap As DataGridView = MakeGrid()
-    Private ReadOnly cLap As MaterialComboBox = Combo("Jenis laporan", 280)
-    Private ReadOnly gAudit As DataGridView = MakeGrid()
-    Private ReadOnly tmr As New Timer With {.Interval = 10000}
-    Private ReadOnly t As (tabs As MaterialTabControl, selector As MaterialTabSelector) = NewTabs()
-    Private ReadOnly pk As New Dictionary(Of String, String()) From {{"katalog_anomali", {"id"}}, {"item", {"id"}}, {"agen", {"id"}}, {"konfigurasi", {"kunci"}}, {"faktor_skor", {"kategori", "kode"}}, {"tier_config", {"tier"}}}
+    Private ReadOnly pk As New Dictionary(Of String, String()) From {
+        {"katalog_anomali", {"id"}},
+        {"item", {"id"}},
+        {"agen", {"id"}},
+        {"konfigurasi", {"kunci"}},
+        {"faktor_skor", {"kategori", "kode"}},
+        {"tier_config", {"tier"}}
+    }
     Private ReadOnly serial As New HashSet(Of String) From {"katalog_anomali", "item", "agen"}
 
     Public Sub New()
-        Dock = DockStyle.Fill
-        ' dashboard
-        Dim pd As New Panel With {.Dock = DockStyle.Fill}
-        pd.Controls.Add(chart) : pd.Controls.Add(lblKpi)
-        Dim bd = Bar() : bd.Controls.Add(Btn("SEGARKAN", AddressOf LoadDashboard, True)) : pd.Controls.Add(bd)
-        t.tabs.TabPages.Add(TabPageOf("Dashboard", pd))
-        t.tabs.TabPages.Add(TabPageOf("Misi (Operator)", New OperatorPanel()))
-        t.tabs.TabPages.Add(TabPageOf("Logistik", New LogistikPanel()))
-        ' karantina
-        Dim pk1 As New Panel With {.Dock = DockStyle.Fill}
-        Dim bk = Bar()
-        bk.Controls.Add(Btn("SEGARKAN", AddressOf LoadKarantina, True))
-        bk.Controls.Add(Btn("MULAI REHABILITASI", AddressOf Rehab))
-        bk.Controls.Add(Btn("PERBARUI SEGEL SEL", AddressOf Segel, True))
-        Dim split As New SplitContainer With {.Dock = DockStyle.Fill, .Orientation = Orientation.Horizontal}
-        split.Panel1.Controls.Add(gKarantina) : split.Panel2.Controls.Add(gKoleksi)
-        pk1.Controls.Add(split) : pk1.Controls.Add(flSel) : pk1.Controls.Add(bk)
-        t.tabs.TabPages.Add(TabPageOf("Karantina & Koleksi", pk1))
-        ' keuangan
-        Dim pf As New Panel With {.Dock = DockStyle.Fill}
-        Dim bf = Bar()
-        bf.Controls.Add(Btn("SEGARKAN", AddressOf LoadInv, True))
-        bf.Controls.Add(Btn("BAYAR LUNAS", AddressOf Lunas))
-        bf.Controls.Add(Btn("CETAK INVOICE (PDF)", AddressOf CetakInvoice, True))
-        bf.Controls.Add(Btn("CETAK SERTIFIKAT (PDF)", AddressOf CetakSertifikat, True))
-        pf.Controls.Add(gInv) : pf.Controls.Add(bf)
-        t.tabs.TabPages.Add(TabPageOf("Pembayaran & Invoice", pf))
-        ' master
-        Dim pm As New Panel With {.Dock = DockStyle.Fill}
-        Dim bm = Bar()
-        cTabel.Items.AddRange({"item", "katalog_anomali", "agen", "faktor_skor", "tier_config", "konfigurasi"}) : cTabel.SelectedIndex = 0
-        bm.Controls.Add(cTabel)
-        bm.Controls.Add(Btn("MUAT", AddressOf LoadMaster, True))
-        bm.Controls.Add(Btn("TAMBAH", Function() EditMaster(False)))
-        bm.Controls.Add(Btn("UBAH", Function() EditMaster(True)))
-        pm.Controls.Add(gMaster) : pm.Controls.Add(bm)
-        t.tabs.TabPages.Add(TabPageOf("Master Data & Tarif", pm))
-        ' laporan
-        Dim pl As New Panel With {.Dock = DockStyle.Fill}
-        Dim bl = Bar()
-        cLap.Items.AddRange({"laporan_kasus", "laporan_keuangan", "laporan_stok", "laporan_agen", "pengguna", "koleksi"}) : cLap.SelectedIndex = 0
-        bl.Controls.Add(cLap)
-        bl.Controls.Add(Btn("TAMPILKAN", AddressOf LoadLap))
-        bl.Controls.Add(Btn("EKSPOR CSV", Function() CsvService.Export(gLap, cLap.Text), True))
-        pl.Controls.Add(gLap) : pl.Controls.Add(bl)
-        t.tabs.TabPages.Add(TabPageOf("Laporan", pl))
-        ' audit
-        Dim pa As New Panel With {.Dock = DockStyle.Fill}
-        Dim ba = Bar() : ba.Controls.Add(Btn("SEGARKAN", AddressOf LoadAudit, True))
-        pa.Controls.Add(gAudit) : pa.Controls.Add(ba)
-        t.tabs.TabPages.Add(TabPageOf("Audit", pa))
-        Mount(Me, t.tabs, t.selector)
-        AddHandler Me.Load, Async Sub(s, e)
-                                Await Guard(AddressOf LoadDashboard)
-                                Await Guard(AddressOf LoadKarantina)
-                                Await Guard(AddressOf LoadInv)
-                                Await Guard(AddressOf LoadMaster)
-                                tmr.Start()
-                            End Sub
-        AddHandler tmr.Tick, Async Sub(s, e)
-                                 If t.tabs.SelectedTab IsNot Nothing AndAlso t.tabs.SelectedTab.Text.StartsWith("Karantina") Then Await Guard(AddressOf LoadKarantina)
-                             End Sub
-        AddHandler t.tabs.SelectedIndexChanged, Async Sub(s, e)
-                                                    Dim n = t.tabs.SelectedTab.Text
-                                                    If n = "Dashboard" Then Await Guard(AddressOf LoadDashboard)
-                                                    If n = "Audit" Then Await Guard(AddressOf LoadAudit)
-                                                    If n.StartsWith("Pembayaran") Then Await Guard(AddressOf LoadInv)
-                                                End Sub
+        InitializeComponent()
+
+        ' Embed Operator & Logistik panels cleanly into their tab pages
+        Dim op As New OperatorPanel() With {.Dock = DockStyle.Fill}
+        tabMisi.Controls.Add(op)
+        Dim lg As New LogistikPanel() With {.Dock = DockStyle.Fill}
+        tabLogistik.Controls.Add(lg)
+
+        cTabel.Items.AddRange({"item", "katalog_anomali", "agen", "faktor_skor", "tier_config", "konfigurasi"})
+        cTabel.SelectedIndex = 0
+
+        cLap.Items.AddRange({"laporan_kasus", "laporan_keuangan", "laporan_stok", "laporan_agen", "pengguna", "koleksi"})
+        cLap.SelectedIndex = 0
+    End Sub
+
+    Private Async Sub KepalaPanel_Load(sender As Object, e As EventArgs) Handles Me.Load
+        StyleTab(tabs)
+        StyleGrid(gKarantina)
+        StyleGrid(gKoleksi)
+        StyleGrid(gInv)
+        StyleGrid(gMaster)
+        StyleGrid(gLap)
+        StyleGrid(gAudit)
+
+        Await Guard(AddressOf LoadDashboard)
+        Await Guard(AddressOf LoadKarantina)
+        Await Guard(AddressOf LoadInv)
+        Await Guard(AddressOf LoadMaster)
+        tmr.Start()
+    End Sub
+
+    Private Async Sub tmr_Tick(sender As Object, e As EventArgs) Handles tmr.Tick
+        If tabs.SelectedTab IsNot Nothing AndAlso tabs.SelectedTab.Text.StartsWith("Karantina") Then
+            Await Guard(AddressOf LoadKarantina)
+        End If
+    End Sub
+
+    Private Async Sub tabs_SelectedIndexChanged(sender As Object, e As EventArgs) Handles tabs.SelectedIndexChanged
+        Dim n = If(tabs.SelectedTab?.Text, "")
+        If n = "Dashboard" Then Await Guard(AddressOf LoadDashboard)
+        If n = "Audit" Then Await Guard(AddressOf LoadAudit)
+        If n.StartsWith("Pembayaran") Then Await Guard(AddressOf LoadInv)
+    End Sub
+
+    Private Async Sub btnDashRefresh_Click(sender As Object, e As EventArgs) Handles btnDashRefresh.Click
+        Await Guard(AddressOf LoadDashboard)
+    End Sub
+
+    Private Async Sub btnKarRefresh_Click(sender As Object, e As EventArgs) Handles btnKarRefresh.Click
+        Await Guard(AddressOf LoadKarantina)
+    End Sub
+
+    Private Async Sub btnRehab_Click(sender As Object, e As EventArgs) Handles btnRehab.Click
+        Await Guard(AddressOf Rehab)
+    End Sub
+
+    Private Async Sub btnSegel_Click(sender As Object, e As EventArgs) Handles btnSegel.Click
+        Await Guard(AddressOf Segel)
+    End Sub
+
+    Private Async Sub btnInvRefresh_Click(sender As Object, e As EventArgs) Handles btnInvRefresh.Click
+        Await Guard(AddressOf LoadInv)
+    End Sub
+
+    Private Async Sub btnLunas_Click(sender As Object, e As EventArgs) Handles btnLunas.Click
+        Await Guard(AddressOf Lunas)
+    End Sub
+
+    Private Async Sub btnCetakInv_Click(sender As Object, e As EventArgs) Handles btnCetakInv.Click
+        Await Guard(AddressOf CetakInvoice)
+    End Sub
+
+    Private Async Sub btnCetakSert_Click(sender As Object, e As EventArgs) Handles btnCetakSert.Click
+        Await Guard(AddressOf CetakSertifikat)
+    End Sub
+
+    Private Async Sub btnMasterMuat_Click(sender As Object, e As EventArgs) Handles btnMasterMuat.Click
+        Await Guard(AddressOf LoadMaster)
+    End Sub
+
+    Private Async Sub btnMasterTambah_Click(sender As Object, e As EventArgs) Handles btnMasterTambah.Click
+        Await Guard(Function() EditMaster(False))
+    End Sub
+
+    Private Async Sub btnMasterUbah_Click(sender As Object, e As EventArgs) Handles btnMasterUbah.Click
+        Await Guard(Function() EditMaster(True))
+    End Sub
+
+    Private Async Sub btnLapTampil_Click(sender As Object, e As EventArgs) Handles btnLapTampil.Click
+        Await Guard(AddressOf LoadLap)
+    End Sub
+
+    Private Async Sub btnLapEkspor_Click(sender As Object, e As EventArgs) Handles btnLapEkspor.Click
+        Await Guard(Function() CsvService.Export(gLap, cLap.Text))
+    End Sub
+
+    Private Async Sub btnAuditRefresh_Click(sender As Object, e As EventArgs) Handles btnAuditRefresh.Click
+        Await Guard(AddressOf LoadAudit)
     End Sub
 
     Private Async Function LoadDashboard() As Task
@@ -120,16 +141,16 @@ Public Class KepalaPanel
             If c("kunci").ToString() = "sel_total" Then total = Convert.ToInt32(c("nilai"))
         Next
         For i = 1 To total
-            Dim gb As New GroupBox With {.Text = "SEL " & i, .Size = New Size(190, 90), .Margin = New Padding(4)}
+            Dim gb As New GroupBox With {.Text = "SEL " & i, .Size = New Size(190, 90), .Margin = New Padding(4), .BackColor = BgElevated, .ForeColor = TextPrimary}
             Dim rows = kar.Select("sel_no=" & i)
             If rows.Length = 0 Then
-                gb.Controls.Add(New Label With {.Text = "KOSONG", .Dock = DockStyle.Fill, .TextAlign = ContentAlignment.MiddleCenter})
+                gb.Controls.Add(New Label With {.Text = "KOSONG", .Dock = DockStyle.Fill, .TextAlign = ContentAlignment.MiddleCenter, .ForeColor = TextMuted})
             Else
                 Dim rw = rows(0)
                 Dim pb As New ProgressBar With {.Dock = DockStyle.Bottom, .Maximum = 100, .Value = CInt(Math.Max(0, Math.Min(100, Convert.ToDecimal(rw("segel_persen")))))}
-                gb.Controls.Add(New Label With {.Text = $"{rw("nama")}{vbCrLf}{rw("status")}{If(IsDBNull(rw("rehab_persen")), "", " " & rw("rehab_persen") & "%")}{vbCrLf}Segel {rw("segel_persen")}%", .Dock = DockStyle.Fill})
+                gb.Controls.Add(New Label With {.Text = $"{rw("nama")}{vbCrLf}{rw("status")}{If(IsDBNull(rw("rehab_persen")), "", " " & rw("rehab_persen") & "%")}{vbCrLf}Segel {rw("segel_persen")}%", .Dock = DockStyle.Fill, .ForeColor = TextPrimary})
                 gb.Controls.Add(pb)
-                If Convert.ToDecimal(rw("segel_persen")) < 25 Then gb.BackColor = Color.MistyRose
+                If Convert.ToDecimal(rw("segel_persen")) < 25 Then gb.BackColor = Color.FromArgb(80, 30, 30)
             End If
             flSel.Controls.Add(gb)
         Next
@@ -212,12 +233,21 @@ Public Class KepalaPanel
                 If Not edit AndAlso serial.Contains(tabel) AndAlso c.ColumnName = "id" Then Continue For
                 Dim isKey = pk(tabel).Contains(c.ColumnName)
                 If c.DataType Is GetType(Boolean) Then
-                    Dim cb As New MaterialCheckbox With {.Text = c.ColumnName, .AutoSize = True, .Checked = edit AndAlso Not IsDBNull(row(c.ColumnName)) AndAlso CBool(row(c.ColumnName))}
+                    Dim cb As New CheckBox With {
+                        .Text = c.ColumnName,
+                        .AutoSize = True,
+                        .Checked = edit AndAlso Not IsDBNull(row(c.ColumnName)) AndAlso CBool(row(c.ColumnName)),
+                        .ForeColor = TextPrimary,
+                        .BackColor = Color.Transparent
+                    }
                     If Not edit Then cb.Checked = True
                     boxes(c.ColumnName) = cb : d.Body.Controls.Add(cb)
                 Else
                     Dim tb = Txt(c.ColumnName & If(isKey, " (kunci)", ""), 540)
-                    If edit Then tb.Text = CellText(row, c.ColumnName)
+                    If edit Then
+                        tb.Text = CellText(row, c.ColumnName)
+                        tb.ForeColor = TextPrimary
+                    End If
                     If edit AndAlso isKey Then tb.Enabled = False
                     boxes(c.ColumnName) = tb : d.Body.Controls.Add(tb)
                 End If
@@ -226,11 +256,11 @@ Public Class KepalaPanel
                              Dim data As New Dictionary(Of String, Object)
                              For Each kv In boxes
                                  Dim col = dt.Columns(kv.Key)
-                                 If TypeOf kv.Value Is MaterialCheckbox Then
-                                     data(kv.Key) = CType(kv.Value, MaterialCheckbox).Checked
+                                 If TypeOf kv.Value Is CheckBox Then
+                                     data(kv.Key) = CType(kv.Value, CheckBox).Checked
                                      Continue For
                                  End If
-                                 Dim s = CType(kv.Value, MaterialTextBox2).Text.Trim()
+                                 Dim s = TxtVal(CType(kv.Value, TextBox))
                                  If s = "" Then
                                      If pk(tabel).Contains(kv.Key) Then Throw New BikaException("Kolom kunci " & kv.Key & " wajib diisi.")
                                      data(kv.Key) = Nothing
@@ -252,10 +282,6 @@ Public Class KepalaPanel
     Private Async Function LoadLap() As Task
         Bind(gLap, Await ListAsync(cLap.Text))
     End Function
-
-    Private Sub InitializeComponent()
-
-    End Sub
 
     Private Async Function LoadAudit() As Task
         Bind(gAudit, Await ListAsync("audit"))

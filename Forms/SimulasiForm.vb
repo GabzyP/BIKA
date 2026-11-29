@@ -1,50 +1,34 @@
-Imports MaterialSkin
-Imports MaterialSkin.Controls
-
 ''' <summary>Simulasi misi: progress perlawanan, timer, meteran segel otomatis menurun. TIDAK ADA tombol jeda; bisa diulang.
 ''' Pemakaian di simulasi bersifat virtual (dibatasi jumlah yang diserahkan); stok/biaya baru berubah saat percobaan FINAL dilaporkan.</summary>
 Public Class SimulasiForm
-    Inherits MaterialForm
     Private ReadOnly misiId As Integer, tier As Integer, kelas As String, susutBase As Double
     Private ReadOnly items As DataTable
-    Private ReadOnly pbRes As New ProgressBar With {.Width = 520, .Height = 24, .Maximum = 100}
-    Private ReadOnly pbSegel As New ProgressBar With {.Width = 520, .Height = 24, .Maximum = 100}
-    Private ReadOnly lblWaktu As Label = Lbl("Waktu: -", True)
-    Private ReadOnly lblStatus As Label = Lbl("Tekan MULAI untuk menjalankan simulasi.")
-    Private ReadOnly lstLog As New ListBox With {.Width = 520, .Height = 170}
-    Private ReadOnly flAksi As New FlowLayoutPanel With {.Width = 880, .Height = 150, .AutoScroll = True}
-    Private ReadOnly tm As New Timer With {.Interval = 1000}
     Private ReadOnly rnd As New Random()
     Private ReadOnly sisa As New Dictionary(Of Integer, Integer)
     Private ReadOnly pakai As New Dictionary(Of Integer, Integer)
     Private ReadOnly cooldown As New Dictionary(Of Button, Integer)
     Private resist As Double, segel As Double, sisaDetik As Integer, durasi As Integer, waktuMulai As DateTime
     Private running As Boolean, segelNol As Boolean
-    Private ReadOnly btnMulai As MaterialButton, btnFinal As MaterialButton
     Private lastAttempt As Dictionary(Of String, Object), lastId As Integer
 
     Public Sub New(misi As Integer, tierMisi As Integer, dugaan As String, kelasEntitas As String, itm As DataTable, susut As Double)
+        InitializeComponent()
         misiId = misi : tier = tierMisi : kelas = kelasEntitas : items = itm : susutBase = susut
         Text = $"Simulasi Misi #{misi} - Tier {tier} - {dugaan}"
-        Width = 940 : Height = 760
-        StartPosition = FormStartPosition.CenterParent
-        Sizable = False
-        MaterialSkinManager.Instance.AddFormToManage(Me)
-        btnMulai = Btn("MULAI / ULANGI SIMULASI", AddressOf Mulai)
-        btnFinal = Btn("JADIKAN PERCOBAAN FINAL & LAPOR HASIL", AddressOf Finalkan)
-        btnFinal.Enabled = False
-        Dim p As New FlowLayoutPanel With {.Dock = DockStyle.Fill, .FlowDirection = FlowDirection.TopDown, .WrapContents = False, .Padding = New Padding(10)}
-        p.Controls.AddRange(New Control() {lblWaktu, Lbl("Perlawanan entitas (turun = menang):"), pbRes, Lbl("Meteran Segel (turun otomatis):"), pbSegel, lblStatus, Lbl("Aksi (alat: cooldown; perlengkapan: habis pakai & menambah segel):", True), flAksi, lstLog})
-        Dim bb As New FlowLayoutPanel With {.AutoSize = True}
-        bb.Controls.Add(btnMulai)
-        bb.Controls.Add(btnFinal)
-        p.Controls.Add(bb)
-        Controls.Add(p)
-        AddHandler tm.Tick, AddressOf Tick
-        AddHandler Me.FormClosing, Sub(s, e)
-                                       tm.Stop()
-                                   End Sub
+        lblTitle.Text = $"SIMULASI MISI #{misi}  |  TIER {tier}  |  {dugaan.ToUpper()}"
         BuildActions()
+    End Sub
+
+    Private Sub SimulasiForm_FormClosing(sender As Object, e As FormClosingEventArgs) Handles Me.FormClosing
+        tm.Stop()
+    End Sub
+
+    Private Async Sub btnMulai_Click(sender As Object, e As EventArgs) Handles btnMulai.Click
+        Await Guard(AddressOf Mulai)
+    End Sub
+
+    Private Async Sub btnFinal_Click(sender As Object, e As EventArgs) Handles btnFinal.Click
+        Await Guard(AddressOf Finalkan)
     End Sub
 
     Private Sub BuildActions()
@@ -53,7 +37,19 @@ Public Class SimulasiForm
             If r("kode_k3").ToString() = "METERAN" Then Continue For
             Dim idItem = Convert.ToInt32(r("item_id"))
             Dim jenis = r("jenis").ToString()
-            Dim b As New Button With {.AutoSize = True, .Tag = idItem, .Margin = New Padding(3), .Enabled = False}
+            Dim b As New Button With {
+                .AutoSize = True,
+                .Tag = idItem,
+                .Margin = New Padding(4),
+                .Enabled = False,
+                .FlatStyle = FlatStyle.Flat,
+                .BackColor = BgElevated,
+                .ForeColor = TextPrimary,
+                .Font = New Font("Segoe UI", 9, FontStyle.Bold),
+                .Padding = New Padding(8, 4, 8, 4)
+            }
+            b.FlatAppearance.BorderColor = If(jenis = "alat", AccentTeal, AccentAmber)
+            b.FlatAppearance.BorderSize = 1
             b.Name = jenis
             AddHandler b.Click, Sub(s, e) Aksi(b, r("nama").ToString())
             flAksi.Controls.Add(b)
@@ -83,6 +79,7 @@ Public Class SimulasiForm
             b.Enabled = True
         Next
         btnFinal.Enabled = False
+        lblStatus.ForeColor = AccentTeal
         lblStatus.Text = "Simulasi berjalan..."
         RefreshLabels() : UpdateBars()
         tm.Start()
@@ -111,7 +108,7 @@ Public Class SimulasiForm
         If resist <= 0 Then Selesai(True)
     End Sub
 
-    Private Sub Tick(s As Object, e As EventArgs)
+    Private Sub tm_Tick(sender As Object, e As EventArgs) Handles tm.Tick
         If Not running Then Return
         sisaDetik -= 1
         resist = Math.Min(100, resist + 0.5 + 0.2 * tier)
@@ -119,6 +116,7 @@ Public Class SimulasiForm
         If segel <= 0 AndAlso Not segelNol Then
             segelNol = True
             lstLog.Items.Insert(0, "!! METERAN SEGEL HABIS - risiko meningkat, jasa agen akan dipotong sesuai aturan (misi tetap berlangsung)")
+            lblStatus.ForeColor = AccentAmber
             lblStatus.Text = "PERINGATAN: segel habis! Bayaran jasa dipotong."
         End If
         For Each b As Button In New List(Of Button)(cooldown.Keys)
@@ -145,6 +143,7 @@ Public Class SimulasiForm
             b.Enabled = False
         Next
         UpdateBars()
+        lblStatus.ForeColor = If(menang, AccentTeal, AccentAmber)
         lblStatus.Text = If(menang, "ENTITAS DIKALAHKAN (percobaan berhasil).", "WAKTU HABIS - misi gagal pada percobaan ini.")
         Dim lst As New List(Of Object)
         For Each kv In pakai

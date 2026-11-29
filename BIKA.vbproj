@@ -21,6 +21,7 @@
   </ItemGroup>
   <!-- Ganti versi dengan versi package yang sudah Anda pakai/restore. Krypton & ReaLTaiizor tidak dipakai (hindari bentrok tema dengan MaterialSkin). -->
   <ItemGroup>
+    <PackageReference Include="ReaLTaiizor" Version="3.8.2.1" />
     <PackageReference Include="Supabase" Version="*" />
     <PackageReference Include="MaterialSkin.2" Version="*" />
     <PackageReference Include="FontAwesome.Sharp" Version="*" />

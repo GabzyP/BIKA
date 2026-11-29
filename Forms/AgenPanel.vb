@@ -1,26 +1,34 @@
-Imports MaterialSkin.Controls
 Imports System.Text.Json.Nodes
 
 Public Class AgenPanel
-    Inherits UserControl
-    Private ReadOnly g As DataGridView = MakeGrid()
-
-    Public Sub New()
-        Dock = DockStyle.Fill
-        Dim b = Bar()
-        b.Controls.Add(Btn("SEGARKAN", AddressOf Reload, True))
-        b.Controls.Add(Btn("TERIMA MISI", Function() Terima(True)))
-        b.Controls.Add(Btn("TOLAK MISI", Function() Terima(False), True))
-        b.Controls.Add(Btn("MINTA ALAT & PERLENGKAPAN", AddressOf Minta))
-        b.Controls.Add(Btn("JALANKAN SIMULASI & LAPOR HASIL", AddressOf Simulasi))
-        Controls.Add(g)
-        Controls.Add(b)
-        AddHandler Me.Load, Async Sub(s, e) Await Guard(AddressOf Reload)
+    Private Async Sub AgenPanel_Load(sender As Object, e As EventArgs) Handles Me.Load
+        StyleGrid(g)
+        Await Guard(AddressOf Reload)
     End Sub
 
     Private Async Function Reload() As Task
         Bind(g, Await ListAsync("misi_agen"))
     End Function
+
+    Private Async Sub btnRefresh_Click(sender As Object, e As EventArgs) Handles btnRefresh.Click
+        Await Guard(AddressOf Reload)
+    End Sub
+
+    Private Async Sub btnTerima_Click(sender As Object, e As EventArgs) Handles btnTerima.Click
+        Await Guard(Function() Terima(True))
+    End Sub
+
+    Private Async Sub btnTolak_Click(sender As Object, e As EventArgs) Handles btnTolak.Click
+        Await Guard(Function() Terima(False))
+    End Sub
+
+    Private Async Sub btnMinta_Click(sender As Object, e As EventArgs) Handles btnMinta.Click
+        Await Guard(AddressOf Minta)
+    End Sub
+
+    Private Async Sub btnSimulasi_Click(sender As Object, e As EventArgs) Handles btnSimulasi.Click
+        Await Guard(AddressOf Simulasi)
+    End Sub
 
     Private Async Function Terima(ok As Boolean) As Task
         Dim r = SelRow(g)
