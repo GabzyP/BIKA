@@ -1,148 +1,194 @@
 Imports MaterialSkin.Controls
 Imports System.Text.Json
 Imports System.Text.Json.Nodes
-Imports LiveChartsCore
-Imports LiveChartsCore.SkiaSharpView
-Imports LiveChartsCore.SkiaSharpView.WinForms
 
 Public Class KepalaPanel
-    Inherits UserControl
-    Private ReadOnly lblKpi As New Label With {.Dock = DockStyle.Top, .Height = 150, .Font = New Font("Segoe UI", 11), .Padding = New Padding(10)}
-    Private ReadOnly chart As New CartesianChart With {.Dock = DockStyle.Fill}
-    Private ReadOnly gKarantina As DataGridView = MakeGrid()
-    Private ReadOnly gKoleksi As DataGridView = MakeGrid()
-    Private ReadOnly flSel As New FlowLayoutPanel With {.Dock = DockStyle.Top, .Height = 210, .Padding = New Padding(6)}
-    Private ReadOnly gInv As DataGridView = MakeGrid()
-    Private ReadOnly gMaster As DataGridView = MakeGrid()
-    Private ReadOnly cTabel As MaterialComboBox = Combo("Tabel master", 260)
-    Private ReadOnly gLap As DataGridView = MakeGrid()
-    Private ReadOnly cLap As MaterialComboBox = Combo("Jenis laporan", 280)
-    Private ReadOnly gAudit As DataGridView = MakeGrid()
-    Private ReadOnly tmr As New Timer With {.Interval = 10000}
-    Private ReadOnly t As (tabs As MaterialTabControl, selector As MaterialTabSelector) = NewTabs()
     Private ReadOnly pk As New Dictionary(Of String, String()) From {{"katalog_anomali", {"id"}}, {"item", {"id"}}, {"agen", {"id"}}, {"konfigurasi", {"kunci"}}, {"faktor_skor", {"kategori", "kode"}}, {"tier_config", {"tier"}}}
     Private ReadOnly serial As New HashSet(Of String) From {"katalog_anomali", "item", "agen"}
+    Private tabelKarantina As DataTable
+    Private selTerpilih As PrisonCellCard
 
     Public Sub New()
-        Dock = DockStyle.Fill
-        ' dashboard
-        Dim pd As New Panel With {.Dock = DockStyle.Fill}
-        pd.Controls.Add(chart) : pd.Controls.Add(lblKpi)
-        Dim bd = Bar() : bd.Controls.Add(Btn("SEGARKAN", AddressOf LoadDashboard, True)) : pd.Controls.Add(bd)
-        t.tabs.TabPages.Add(TabPageOf("Dashboard", pd))
-        t.tabs.TabPages.Add(TabPageOf("Misi (Operator)", New OperatorPanel()))
-        t.tabs.TabPages.Add(TabPageOf("Logistik", New LogistikPanel()))
-        ' karantina
-        Dim pk1 As New Panel With {.Dock = DockStyle.Fill}
-        Dim bk = Bar()
-        bk.Controls.Add(Btn("SEGARKAN", AddressOf LoadKarantina, True))
-        bk.Controls.Add(Btn("MULAI REHABILITASI", AddressOf Rehab))
-        bk.Controls.Add(Btn("PERBARUI SEGEL SEL", AddressOf Segel, True))
-        Dim split As New SplitContainer With {.Dock = DockStyle.Fill, .Orientation = Orientation.Horizontal}
-        split.Panel1.Controls.Add(gKarantina) : split.Panel2.Controls.Add(gKoleksi)
-        pk1.Controls.Add(split) : pk1.Controls.Add(flSel) : pk1.Controls.Add(bk)
-        t.tabs.TabPages.Add(TabPageOf("Karantina & Koleksi", pk1))
-        ' keuangan
-        Dim pf As New Panel With {.Dock = DockStyle.Fill}
-        Dim bf = Bar()
-        bf.Controls.Add(Btn("SEGARKAN", AddressOf LoadInv, True))
-        bf.Controls.Add(Btn("BAYAR LUNAS", AddressOf Lunas))
-        bf.Controls.Add(Btn("CETAK INVOICE (PDF)", AddressOf CetakInvoice, True))
-        bf.Controls.Add(Btn("CETAK SERTIFIKAT (PDF)", AddressOf CetakSertifikat, True))
-        pf.Controls.Add(gInv) : pf.Controls.Add(bf)
-        t.tabs.TabPages.Add(TabPageOf("Pembayaran & Invoice", pf))
-        ' master
-        Dim pm As New Panel With {.Dock = DockStyle.Fill}
-        Dim bm = Bar()
-        cTabel.Items.AddRange({"item", "katalog_anomali", "agen", "faktor_skor", "tier_config", "konfigurasi"}) : cTabel.SelectedIndex = 0
-        bm.Controls.Add(cTabel)
-        bm.Controls.Add(Btn("MUAT", AddressOf LoadMaster, True))
-        bm.Controls.Add(Btn("TAMBAH", Function() EditMaster(False)))
-        bm.Controls.Add(Btn("UBAH", Function() EditMaster(True)))
-        pm.Controls.Add(gMaster) : pm.Controls.Add(bm)
-        t.tabs.TabPages.Add(TabPageOf("Master Data & Tarif", pm))
-        ' laporan
-        Dim pl As New Panel With {.Dock = DockStyle.Fill}
-        Dim bl = Bar()
-        cLap.Items.AddRange({"laporan_kasus", "laporan_keuangan", "laporan_stok", "laporan_agen", "pengguna", "koleksi"}) : cLap.SelectedIndex = 0
-        bl.Controls.Add(cLap)
-        bl.Controls.Add(Btn("TAMPILKAN", AddressOf LoadLap))
-        bl.Controls.Add(Btn("EKSPOR CSV", Function() CsvService.Export(gLap, cLap.Text), True))
-        pl.Controls.Add(gLap) : pl.Controls.Add(bl)
-        t.tabs.TabPages.Add(TabPageOf("Laporan", pl))
-        ' audit
-        Dim pa As New Panel With {.Dock = DockStyle.Fill}
-        Dim ba = Bar() : ba.Controls.Add(Btn("SEGARKAN", AddressOf LoadAudit, True))
-        pa.Controls.Add(gAudit) : pa.Controls.Add(ba)
-        t.tabs.TabPages.Add(TabPageOf("Audit", pa))
-        Mount(Me, t.tabs, t.selector)
-        AddHandler Me.Load, Async Sub(s, e)
-                                Await Guard(AddressOf LoadDashboard)
-                                Await Guard(AddressOf LoadKarantina)
-                                Await Guard(AddressOf LoadInv)
-                                Await Guard(AddressOf LoadMaster)
-                                tmr.Start()
-                            End Sub
-        AddHandler tmr.Tick, Async Sub(s, e)
-                                 If t.tabs.SelectedTab IsNot Nothing AndAlso t.tabs.SelectedTab.Text.StartsWith("Karantina") Then Await Guard(AddressOf LoadKarantina)
-                             End Sub
-        AddHandler t.tabs.SelectedIndexChanged, Async Sub(s, e)
-                                                    Dim n = t.tabs.SelectedTab.Text
-                                                    If n = "Dashboard" Then Await Guard(AddressOf LoadDashboard)
-                                                    If n = "Audit" Then Await Guard(AddressOf LoadAudit)
-                                                    If n.StartsWith("Pembayaran") Then Await Guard(AddressOf LoadInv)
-                                                End Sub
+        InitializeComponent()
+        kKasus.SetTitle("Total Kasus", GameTheme.Teal)
+        kWinrate.SetTitle("Winrate", GameTheme.Amber)
+        kUntung.SetTitle("Keuntungan", GameTheme.Teal)
+
+        cTabel.Items.AddRange({"item", "katalog_anomali", "agen", "faktor_skor", "tier_config", "konfigurasi"})
+        cTabel.SelectedIndex = 0
+        cLap.Items.AddRange({"laporan_kasus", "laporan_keuangan", "laporan_stok", "laporan_agen", "pengguna", "koleksi"})
+        cLap.SelectedIndex = 0
+
+        GameGridStyle.Terapkan(gInv)
+        GameGridStyle.Terapkan(gMaster)
+        GameGridStyle.Terapkan(gLap)
+        GameGridStyle.Terapkan(gAudit)
+
+        If Not DesignMode Then
+            Dim bgMarkas = GameAssets.Markas()
+            If bgMarkas IsNot Nothing Then headerMarkas.BackgroundImage = bgMarkas
+            Dim bgKar = GameAssets3.RuangKarantina()
+            If bgKar IsNot Nothing Then headerKarantina.BackgroundImage = bgKar
+        End If
+    End Sub
+
+    Private Async Sub KepalaPanel_Load(sender As Object, e As EventArgs) Handles Me.Load
+        If DesignMode Then Return
+        Await Guard(AddressOf LoadDashboard)
+        Await Guard(AddressOf LoadKarantina)
+        Await Guard(AddressOf LoadKoleksi)
+        Await Guard(AddressOf LoadInv)
+        Await Guard(AddressOf LoadMaster)
+        tmr.Start()
+    End Sub
+
+    Private Async Sub tmr_Tick(sender As Object, e As EventArgs) Handles tmr.Tick
+        If tabControl.SelectedTab IsNot Nothing AndAlso tabControl.SelectedTab.Text.StartsWith("Karantina") Then
+            Await Guard(AddressOf LoadKarantina)
+        End If
+    End Sub
+
+    Private Async Sub tabControl_SelectedIndexChanged(sender As Object, e As EventArgs) Handles tabControl.SelectedIndexChanged
+        If tabControl.SelectedTab Is Nothing Then Return
+        Dim n = tabControl.SelectedTab.Text
+        If n = "Dashboard" Then Await Guard(AddressOf LoadDashboard)
+        If n = "Koleksi" Then Await Guard(AddressOf LoadKoleksi)
+        If n = "Audit" Then Await Guard(AddressOf LoadAudit)
+        If n.StartsWith("Pembayaran") Then Await Guard(AddressOf LoadInv)
+    End Sub
+
+    Private Async Sub btnSegarDash_Click(sender As Object, e As EventArgs) Handles btnSegarDash.Click
+        Await Guard(AddressOf LoadDashboard)
+    End Sub
+
+    Private Async Sub btnSegarKar_Click(sender As Object, e As EventArgs) Handles btnSegarKar.Click
+        Await Guard(AddressOf LoadKarantina)
+    End Sub
+
+    Private Async Sub btnSegarKoleksi_Click(sender As Object, e As EventArgs) Handles btnSegarKoleksi.Click
+        Await Guard(AddressOf LoadKoleksi)
+    End Sub
+
+    Private Async Sub btnRehab_Click(sender As Object, e As EventArgs) Handles btnRehab.Click
+        Await Guard(AddressOf Rehab)
+    End Sub
+
+    Private Async Sub btnSegel_Click(sender As Object, e As EventArgs) Handles btnSegel.Click
+        Await Guard(AddressOf Segel)
+    End Sub
+
+    Private Async Sub btnSegarInv_Click(sender As Object, e As EventArgs) Handles btnSegarInv.Click
+        Await Guard(AddressOf LoadInv)
+    End Sub
+
+    Private Async Sub btnLunas_Click(sender As Object, e As EventArgs) Handles btnLunas.Click
+        Await Guard(AddressOf Lunas)
+    End Sub
+
+    Private Async Sub btnCetakInvoice_Click(sender As Object, e As EventArgs) Handles btnCetakInvoice.Click
+        Await Guard(AddressOf CetakInvoice)
+    End Sub
+
+    Private Async Sub btnCetakSertifikat_Click(sender As Object, e As EventArgs) Handles btnCetakSertifikat.Click
+        Await Guard(AddressOf CetakSertifikat)
+    End Sub
+
+    Private Async Sub btnMuatMaster_Click(sender As Object, e As EventArgs) Handles btnMuatMaster.Click
+        Await Guard(AddressOf LoadMaster)
+    End Sub
+
+    Private Async Sub btnTambahMaster_Click(sender As Object, e As EventArgs) Handles btnTambahMaster.Click
+        Await Guard(Function() EditMaster(False))
+    End Sub
+
+    Private Async Sub btnUbahMaster_Click(sender As Object, e As EventArgs) Handles btnUbahMaster.Click
+        Await Guard(Function() EditMaster(True))
+    End Sub
+
+    Private Async Sub btnTampilLap_Click(sender As Object, e As EventArgs) Handles btnTampilLap.Click
+        Await Guard(AddressOf LoadLap)
+    End Sub
+
+    Private Async Sub btnEksporLap_Click(sender As Object, e As EventArgs) Handles btnEksporLap.Click
+        Await Guard(Function() CsvService.Export(gLap, cLap.Text))
+    End Sub
+
+    Private Async Sub btnSegarAudit_Click(sender As Object, e As EventArgs) Handles btnSegarAudit.Click
+        Await Guard(AddressOf LoadAudit)
     End Sub
 
     Private Async Function LoadDashboard() As Task
-        Dim r = (Await ListAsync("ringkasan")).Rows(0)
-        lblKpi.Text = $"Total kasus: {r("kasus")}   |   Terbengkalai: {r("terbengkalai")}   |   Contain: {r("contain")}   |   Death: {r("death")}" & vbCrLf &
-            $"Entitas dikalahkan: {r("dikalahkan")}   |   Ditangkap: {r("ditangkap")}   |   Koleksi jinak: {r("koleksi")}   |   Karantina: {r("karantina")}   |   Antre: {r("antre")}" & vbCrLf &
-            $"Pendapatan diterima: {Rp(r("pendapatan"))}   |   Biaya operasional: {Rp(r("biaya"))}   |   KEUNTUNGAN: {Rp(r("keuntungan"))}"
-        Dim k = Await ListAsync("laporan_kasus")
-        Dim labels = k.Rows.Cast(Of DataRow)().Select(Function(x) "Tier " & x("tier").ToString()).ToArray()
-        chart.Series = New ISeries() {
-            New ColumnSeries(Of Integer) With {.Name = "Contain", .Values = k.Rows.Cast(Of DataRow)().Select(Function(x) Convert.ToInt32(x("contain"))).ToArray()},
-            New ColumnSeries(Of Integer) With {.Name = "Death", .Values = k.Rows.Cast(Of DataRow)().Select(Function(x) Convert.ToInt32(x("death"))).ToArray()},
-            New ColumnSeries(Of Integer) With {.Name = "Berjalan", .Values = k.Rows.Cast(Of DataRow)().Select(Function(x) Convert.ToInt32(x("berjalan"))).ToArray()}}
-        chart.XAxes = New Axis() {New Axis With {.Labels = labels}}
+        Dim dt = Await ListAsync("ringkasan")
+        If dt.Rows.Count > 0 Then
+            Dim r = dt.Rows(0)
+            kKasus.SetValue(GameTheme.SafeInt(r, "kasus").ToString(), "")
+            Dim contain = GameTheme.SafeInt(r, "contain")
+            Dim death = GameTheme.SafeInt(r, "death")
+            Dim totalSelesai = contain + death
+            Dim winrateTeks = If(totalSelesai = 0, "—", $"{Math.Round(contain * 100.0 / totalSelesai)}%")
+            kWinrate.SetValue(winrateTeks, "")
+            kUntung.SetValue(Rp(GameTheme.SafeNum(r, "keuntungan")), "", GameTheme.Teal)
+        End If
     End Function
 
     Private Async Function LoadKarantina() As Task
         Await Rpc("api_rehab_sweep")
-        Dim kar = Await ListAsync("karantina")
-        Bind(gKarantina, kar)
-        Bind(gKoleksi, Await ListAsync("koleksi"))
-        flSel.Controls.Clear()
-        Dim total = 6
-        Dim cfg = Await ListAsync("config")
-        For Each c As DataRow In cfg.Rows
-            If c("kunci").ToString() = "sel_total" Then total = Convert.ToInt32(c("nilai"))
-        Next
-        For i = 1 To total
-            Dim gb As New GroupBox With {.Text = "SEL " & i, .Size = New Size(190, 90), .Margin = New Padding(4)}
-            Dim rows = kar.Select("sel_no=" & i)
-            If rows.Length = 0 Then
-                gb.Controls.Add(New Label With {.Text = "KOSONG", .Dock = DockStyle.Fill, .TextAlign = ContentAlignment.MiddleCenter})
-            Else
-                Dim rw = rows(0)
-                Dim pb As New ProgressBar With {.Dock = DockStyle.Bottom, .Maximum = 100, .Value = CInt(Math.Max(0, Math.Min(100, Convert.ToDecimal(rw("segel_persen")))))}
-                gb.Controls.Add(New Label With {.Text = $"{rw("nama")}{vbCrLf}{rw("status")}{If(IsDBNull(rw("rehab_persen")), "", " " & rw("rehab_persen") & "%")}{vbCrLf}Segel {rw("segel_persen")}%", .Dock = DockStyle.Fill})
-                gb.Controls.Add(pb)
-                If Convert.ToDecimal(rw("segel_persen")) < 25 Then gb.BackColor = Color.MistyRose
+        tabelKarantina = Await ListAsync("karantina")
+        selTerpilih = Nothing
+        tblSel.SuspendLayout()
+        tblSel.Controls.Clear()
+        For i = 1 To 6
+            Dim rw As DataRow = Nothing
+            If tabelKarantina IsNot Nothing AndAlso tabelKarantina.Rows.Count > 0 Then
+                If tabelKarantina.Columns.Contains("sel_no") Then
+                    Dim rows = tabelKarantina.Select("sel_no = " & i)
+                    If rows.Length > 0 Then rw = rows(0)
+                ElseIf i - 1 < tabelKarantina.Rows.Count Then
+                    rw = tabelKarantina.Rows(i - 1)
+                End If
             End If
-            flSel.Controls.Add(gb)
+            Dim cell As New PrisonCellCard(i, rw)
+            AddHandler cell.Dipilih, AddressOf SelDipilih
+            tblSel.Controls.Add(cell, (i - 1) Mod 3, (i - 1) \ 3)
         Next
+        tblSel.ResumeLayout()
+    End Function
+
+    Private Async Function LoadKoleksi() As Task
+        Dim koleksi = Await ListAsync("koleksi")
+        Dim totalSlots = Math.Max(12, koleksi.Rows.Count)
+        papanKoleksi.SuspendLayout()
+        papanKoleksi.Controls.Clear()
+        For i = 0 To totalSlots - 1
+            Dim rw As DataRow = If(i < koleksi.Rows.Count, koleksi.Rows(i), Nothing)
+            papanKoleksi.Controls.Add(New KoleksiSlotCard(i + 1, rw))
+        Next
+        papanKoleksi.ResumeLayout()
+        lblInfoKoleksi.Text = $"Rak Koleksi Jinak  •  {koleksi.Rows.Count} / {totalSlots} slot terisi"
+    End Function
+
+    Private Sub SelDipilih(card As PrisonCellCard)
+        If selTerpilih IsNot Nothing Then selTerpilih.Terpilih = False
+        selTerpilih = card
+        card.Terpilih = True
+    End Sub
+
+    Private Function SelectedKarantinaRowView() As DataRowView
+        If selTerpilih Is Nothing OrElse tabelKarantina Is Nothing Then Throw New BikaException("Pilih satu kotak sel pada karantina terlebih dahulu.")
+        If Not selTerpilih.Terisi Then Throw New BikaException($"Sel #{selTerpilih.SelNo} sedang kosong.")
+        Dim dv As New DataView(tabelKarantina, $"id = {selTerpilih.EntitasId}", "", DataViewRowState.CurrentRows)
+        If dv.Count = 0 Then Throw New BikaException("Entitas yang dipilih sudah tidak ada. Segarkan karantina.")
+        Return dv(0)
     End Function
 
     Private Async Function Rehab() As Task
-        Dim r = SelRow(gKarantina)
+        Dim r = SelectedKarantinaRowView()
         Await Rpc("api_rehab_mulai", "p_entitas", Convert.ToInt32(r("id")))
         Await LoadKarantina()
     End Function
 
     Private Async Function Segel() As Task
-        Dim r = SelRow(gKarantina)
+        Dim r = SelectedKarantinaRowView()
         Await Rpc("api_segel_ulang", "p_entitas", Convert.ToInt32(r("id")))
         Await LoadKarantina()
     End Function
@@ -253,11 +299,192 @@ Public Class KepalaPanel
         Bind(gLap, Await ListAsync(cLap.Text))
     End Function
 
-    Private Sub InitializeComponent()
-
-    End Sub
-
     Private Async Function LoadAudit() As Task
         Bind(gAudit, Await ListAsync("audit"))
     End Function
+
+    Private Class PrisonCellCard
+        Inherits GamePanel
+        Public ReadOnly SelNo As Integer
+        Public ReadOnly EntitasId As Integer
+        Public ReadOnly Terisi As Boolean
+        Private _terpilih As Boolean
+        Private ReadOnly warnaDasar As Color
+
+        Public Event Dipilih(card As PrisonCellCard)
+
+        <System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)>
+        Public Property Terpilih As Boolean
+            Get
+                Return _terpilih
+            End Get
+            Set(value As Boolean)
+                _terpilih = value
+                WarnaBorder = If(_terpilih, GameTheme.Teal, warnaDasar)
+                TebalBorder = If(_terpilih, 2.5F, 1.5F)
+                Invalidate()
+            End Set
+        End Property
+
+        Public Sub New(noSel As Integer, r As DataRow)
+            SelNo = noSel
+            Terisi = (r IsNot Nothing)
+            Dock = DockStyle.Fill
+            Margin = New Padding(8)
+            Padding = New Padding(8)
+            Radius = 10
+            BackColor = Color.FromArgb(18, 24, 29)
+            Cursor = Cursors.Hand
+
+            Dim segelPct As Double = If(Terisi, CDbl(GameTheme.SafeNum(r, "segel_persen")), 0)
+            Dim kritis = Terisi AndAlso segelPct < 25
+            warnaDasar = If(kritis, GameTheme.Merah, GameTheme.Garis)
+            WarnaBorder = warnaDasar
+            TebalBorder = If(kritis, 2.0F, 1.5F)
+
+            Dim lblNo As New Label With {
+                .Text = $"SEL #{noSel}",
+                .Dock = DockStyle.Top,
+                .Height = 22,
+                .Font = GameTheme.FontIsi(9.5F, True),
+                .ForeColor = If(Terisi, If(kritis, GameTheme.Merah, GameTheme.Teal), GameTheme.TeksRedup),
+                .BackColor = Color.Transparent
+            }
+
+            Dim pic As New PictureBox With {
+                .Dock = DockStyle.Fill,
+                .BackColor = Color.FromArgb(10, 14, 17),
+                .SizeMode = If(Terisi, PictureBoxSizeMode.Zoom, PictureBoxSizeMode.StretchImage)
+            }
+            If Terisi Then
+                EntitasId = GameTheme.SafeInt(r, "id")
+                Dim img = GameAssets.ForClass(GameTheme.SafeText(r, "kelas"))
+                If img IsNot Nothing Then pic.Image = img
+                AddHandler pic.Paint, Sub(s, e)
+                                          Using br As New SolidBrush(Color.FromArgb(165, 10, 14, 18)), pen As New Pen(Color.FromArgb(200, 45, 58, 66), 1)
+                                              Dim cols = 5
+                                              Dim stepW = pic.Width / (cols + 1)
+                                              For idx = 1 To cols
+                                                  Dim x = CInt(idx * stepW) - 3
+                                                  e.Graphics.FillRectangle(br, x, 0, 6, pic.Height)
+                                                  e.Graphics.DrawRectangle(pen, x, 0, 6, pic.Height)
+                                              Next
+                                          End Using
+                                      End Sub
+            Else
+                Dim kosongImg = GameAssets.SelKosong()
+                If kosongImg IsNot Nothing Then pic.Image = kosongImg
+            End If
+
+            Dim pnlBawah As New Panel With {.Dock = DockStyle.Bottom, .Height = 54, .BackColor = Color.Transparent, .Padding = New Padding(0, 4, 0, 0)}
+            Dim lblNama As New Label With {
+                .Text = If(Terisi, GameTheme.SafeText(r, "nama"), "SEL KOSONG"),
+                .Dock = DockStyle.Top,
+                .Height = 20,
+                .Font = GameTheme.FontIsi(10.0F, True),
+                .ForeColor = If(Terisi, GameTheme.Teks, GameTheme.TeksRedup),
+                .BackColor = Color.Transparent,
+                .AutoEllipsis = True
+            }
+            Dim statusTeks = ""
+            If Terisi Then
+                Dim st = GameTheme.SafeText(r, "status")
+                Dim rehab = If(r.Table.Columns.Contains("rehab_persen") AndAlso Not IsDBNull(r("rehab_persen")), $" • Rehab {CInt(r("rehab_persen"))}%", "")
+                statusTeks = $"Segel {CInt(segelPct)}% • {st}{rehab}"
+            End If
+            Dim lblStatus As New Label With {
+                .Text = statusTeks,
+                .Dock = DockStyle.Top,
+                .Height = 16,
+                .Font = GameTheme.FontKecil(8.5F),
+                .ForeColor = If(kritis, GameTheme.Merah, GameTheme.TeksRedup),
+                .BackColor = Color.Transparent
+            }
+            Dim bar As New GameBar With {
+                .Dock = DockStyle.Bottom,
+                .Height = 12,
+                .TampilTeks = False,
+                .Persen = segelPct,
+                .WarnaIsi = If(kritis, GameTheme.Merah, GameTheme.Teal),
+                .Visible = Terisi
+            }
+            pnlBawah.Controls.Add(bar)
+            pnlBawah.Controls.Add(lblStatus)
+            pnlBawah.Controls.Add(lblNama)
+
+            Controls.Add(pic)
+            Controls.Add(pnlBawah)
+            Controls.Add(lblNo)
+
+            Dim klik As EventHandler = Sub(s, e) RaiseEvent Dipilih(Me)
+            AddHandler Me.Click, klik
+            For Each c As Control In New Control() {lblNo, pic, pnlBawah, lblNama, lblStatus, bar}
+                AddHandler c.Click, klik
+            Next
+        End Sub
+    End Class
+
+    Private Class KoleksiSlotCard
+        Inherits GamePanel
+
+        Public Sub New(slotNo As Integer, r As DataRow)
+            Dim terisi = (r IsNot Nothing)
+            Size = New Size(200, 232)
+            Margin = New Padding(8)
+            Padding = New Padding(8)
+            Radius = 10
+            BackColor = Color.FromArgb(18, 24, 29)
+
+            Dim tier = If(terisi, GameTheme.SafeInt(r, "tier"), 0)
+            WarnaBorder = If(terisi, GameTheme.TierColor(tier), GameTheme.Garis)
+            TebalBorder = If(terisi, 1.5F, 1.0F)
+
+            Dim lblSlot As New Label With {
+                .Text = If(terisi, $"SLOT #{slotNo}  •  TIER {tier}", $"SLOT #{slotNo}"),
+                .Dock = DockStyle.Top,
+                .Height = 20,
+                .Font = GameTheme.FontKecil(8.5F),
+                .ForeColor = If(terisi, GameTheme.TierColor(tier), GameTheme.TeksRedup),
+                .BackColor = Color.Transparent
+            }
+
+            Dim pic As New PictureBox With {
+                .Dock = DockStyle.Fill,
+                .BackColor = Color.FromArgb(10, 14, 17),
+                .SizeMode = If(terisi, PictureBoxSizeMode.Zoom, PictureBoxSizeMode.StretchImage)
+            }
+            If terisi Then
+                Dim img = GameAssets.ForClass(GameTheme.SafeText(r, "kelas"))
+                If img IsNot Nothing Then pic.Image = img
+            Else
+                Dim imgKosong = GameAssets.SlotKosong()
+                If imgKosong IsNot Nothing Then pic.Image = imgKosong
+            End If
+
+            Dim pnlInfo As New Panel With {.Dock = DockStyle.Bottom, .Height = 44, .BackColor = Color.Transparent, .Padding = New Padding(0, 4, 0, 0)}
+            Dim lblNama As New Label With {
+                .Text = If(terisi, GameTheme.SafeText(r, "nama"), "SLOT KOSONG"),
+                .Dock = DockStyle.Top,
+                .Height = 20,
+                .Font = GameTheme.FontIsi(10.0F, True),
+                .ForeColor = If(terisi, GameTheme.Teks, GameTheme.TeksRedup),
+                .BackColor = Color.Transparent,
+                .AutoEllipsis = True
+            }
+            Dim lblKelas As New Label With {
+                .Text = If(terisi, $"Kelas: {GameTheme.SafeText(r, "kelas").ToUpper()}", "Menunggu entitas jinak"),
+                .Dock = DockStyle.Top,
+                .Height = 16,
+                .Font = GameTheme.FontKecil(8.5F),
+                .ForeColor = GameTheme.TeksRedup,
+                .BackColor = Color.Transparent
+            }
+            pnlInfo.Controls.Add(lblKelas)
+            pnlInfo.Controls.Add(lblNama)
+
+            Controls.Add(pic)
+            Controls.Add(pnlInfo)
+            Controls.Add(lblSlot)
+        End Sub
+    End Class
 End Class

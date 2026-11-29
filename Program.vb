@@ -3,10 +3,11 @@ Imports MaterialSkin
 Module Program
     <STAThread>
     Sub Main()
+        Application.SetHighDpiMode(HighDpiMode.SystemAware)
         Application.EnableVisualStyles()
         Application.SetCompatibleTextRenderingDefault(False)
         Dim sm = MaterialSkinManager.Instance
-        sm.Theme = MaterialSkinManager.Themes.LIGHT
+        sm.Theme = MaterialSkinManager.Themes.DARK
         sm.ColorScheme = New ColorScheme(Primary.BlueGrey800, Primary.BlueGrey900, Primary.BlueGrey500, Accent.Teal400, TextShade.WHITE)
         Try
             AppConfig.Load()

@@ -93,17 +93,20 @@ Public Module Db
         Dim dt As New DataTable()
         Dim arr = TryCast(node, JsonArray)
         If arr Is Nothing OrElse arr.Count = 0 Then Return dt
+
         Dim cols As New List(Of String)
         For Each row In arr
             For Each kv In row.AsObject()
                 If Not cols.Contains(kv.Key) Then cols.Add(kv.Key)
             Next
         Next
+
         For Each c In cols
             Dim t As Type = GetType(String)
             For Each row In arr
                 Dim v = row(c)
                 If v Is Nothing Then Continue For
+                If Not (TypeOf v Is JsonValue) Then Exit For
                 Dim je = v.GetValue(Of JsonElement)()
                 Select Case je.ValueKind
                     Case JsonValueKind.Number : t = GetType(Decimal)
@@ -115,12 +118,17 @@ Public Module Db
             Next
             dt.Columns.Add(c, t)
         Next
+
         For Each row In arr
             Dim dr = dt.NewRow()
             For Each c In cols
                 Dim v = row(c)
                 If v Is Nothing Then
                     dr(c) = DBNull.Value
+                    Continue For
+                End If
+                If Not (TypeOf v Is JsonValue) Then
+                    dr(c) = v.ToJsonString()
                     Continue For
                 End If
                 Dim je = v.GetValue(Of JsonElement)()

@@ -144,6 +144,9 @@ Public Class DlgForm
 
     Public Sub New(title As String, Optional w As Integer = 560, Optional h As Integer = 560)
         Text = title
+        AutoScaleDimensions = New SizeF(96.0F, 96.0F)
+        AutoScaleMode = AutoScaleMode.Dpi
+        BackColor = GameTheme.Bg
         Width = w
         Height = h
         StartPosition = FormStartPosition.CenterParent
@@ -154,7 +157,11 @@ Public Class DlgForm
         Dim ok As New MaterialButton With {.Text = "Simpan", .AutoSize = True}
         Dim cancel As New MaterialButton With {.Text = "Batal", .AutoSize = True, .Type = MaterialButton.MaterialButtonType.Outlined}
         AddHandler ok.Click, Async Sub(s, e)
-                                 If Await TryRun(Function() If(OkAction Is Nothing, Task.CompletedTask, OkAction())) Then DialogResult = DialogResult.OK
+                                 If OkAction Is Nothing Then
+                                     DialogResult = DialogResult.OK
+                                     Return
+                                 End If
+                                 If Await TryRun(OkAction) Then DialogResult = DialogResult.OK
                              End Sub
         AddHandler cancel.Click, Sub(s, e) DialogResult = DialogResult.Cancel
         Foot.Controls.Add(ok)

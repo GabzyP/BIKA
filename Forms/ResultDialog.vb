@@ -1,41 +1,80 @@
-Imports MaterialSkin.Controls
+Imports MaterialSkin
 
 Public Class ResultDialog
-    Inherits DlgForm
+    Private ReadOnly misiId As Integer
+    Private ReadOnly kelas As String
+    Private ReadOnly percobaanId As Integer
+    Private ReadOnly att As Dictionary(Of String, Object)
+    Private ReadOnly menang As Boolean
+    Private selectedSifat As String = "jahat"
 
     Public Sub New(misiId As Integer, kelas As String, percobaanId As Integer, att As Dictionary(Of String, Object), items As DataTable)
-        MyBase.New($"Laporan hasil misi #{misiId} (percobaan #{percobaanId} sebagai FINAL)", 640, 720)
-        Dim menang = CBool(att("berhasil"))
-        Dim chkOk As New MaterialCheckbox With {.Text = "Misi berhasil (entitas dikalahkan)", .Checked = menang, .AutoSize = True}
-        Dim tLawan = Txt("Entitas yang dilawan", 580)
-        Dim chkTangkap As New MaterialCheckbox With {.Text = "Entitas berhasil ditangkap", .AutoSize = True}
-        Dim tNama = Txt("Nama entitas yang ditangkap", 580)
-        Dim cSifat = Combo("Klasifikasi entitas tertangkap", 580)
-        cSifat.Items.AddRange({"jinak (masuk koleksi Kepala Biro)", "jahat (masuk karantina)"}) : cSifat.SelectedIndex = 1
-        Dim cKond = Combo("Kondisi agen setelah misi", 580)
-        cKond.Items.AddRange({"Sehat", "Luka Ringan", "Luka Berat", "Trauma Berat"}) : cKond.SelectedIndex = 0
-        Dim tCat = Txt("Catatan lapangan", 580)
-        Dim lblRingkas As New Label With {.AutoSize = True, .MaximumSize = New Size(580, 0)}
-        Dim sb As New Text.StringBuilder("Pemakaian perlengkapan pada percobaan final (sisa otomatis dikembalikan ke stok):" & vbCrLf)
-        Dim pk = CType(att("pakai"), List(Of Object))
-        If pk.Count = 0 Then sb.AppendLine("  (tidak ada)")
-        For Each o In pk
-            Dim id = CInt(o.GetType().GetProperty("item_id").GetValue(o))
-            sb.AppendLine($"  - {items.Select("item_id=" & id)(0)("nama")} x{o.GetType().GetProperty("jumlah").GetValue(o)}")
-        Next
-        sb.AppendLine($"Segel akhir: {att("segel_akhir")}%" & If(CBool(att("segel_nol")), "  (SEGEL HABIS: jasa agen dipotong)", ""))
-        If kelas = "unknown" Then sb.AppendLine(vbCrLf & "Entitas UNKNOWN: hasil akhir (berhasil/gagal, jinak/jahat) ditentukan acak oleh sistem sesuai peluang konfigurasi dan dicatat untuk audit.")
-        If Not menang Then sb.AppendLine(vbCrLf & "Percobaan ini gagal: status akan menjadi Death dan jasa agen dipotong.")
-        lblRingkas.Text = sb.ToString()
-        Body.Controls.AddRange(New Control() {chkOk, tLawan, chkTangkap, tNama, cSifat, cKond, tCat, lblRingkas})
-        OkAction = Async Function()
-                       If tLawan.Text.Trim() = "" Then Throw New BikaException("Isi entitas yang dilawan.")
-                       Dim h As New Dictionary(Of String, Object) From {{"percobaan_id", percobaanId}, {"berhasil", chkOk.Checked}, {"entitas_dilawan", tLawan.Text.Trim()},
-                           {"ditangkap", chkTangkap.Checked}, {"nama_ditangkap", tNama.Text.Trim()}, {"sifat", If(cSifat.SelectedIndex = 0, "jinak", "jahat")},
-                           {"kondisi_agen", cKond.Text}, {"catatan", tCat.Text}, {"segel_nol", att("segel_nol")}, {"pakai", att("pakai")}}
-                       If chkOk.Checked <> menang Then Throw New BikaException("Hasil yang dilaporkan harus sesuai hasil percobaan final (" & If(menang, "berhasil", "gagal") & "). Ulangi simulasi bila perlu.")
-                       Dim r = Await Rpc("api_selesai", "p_misi", misiId, "p_hasil", h)
-                       If kelas = "unknown" Then Info("Hasil undian sistem: status akhir " & r("status").ToString())
-                   End Function
+        InitializeComponent()
+        Me.misiId = misiId
+        Me.kelas = kelas
+        Me.percobaanId = percobaanId
+        Me.att = att
+        Me.menang = CBool(att("berhasil"))
+
+        Text = $"Laporan Hasil Misi #{misiId}"
+        MaterialSkinManager.Instance.AddFormToManage(Me)
+
+        If menang Then
+            lblSifat.Visible = True
+            tblSifat.Visible = True
+            lblKalah.Visible = False
+            PilihSifat("jahat")
+        Else
+            lblSifat.Visible = False
+            tblSifat.Visible = False
+            lblKalah.Visible = True
+        End If
+    End Sub
+
+    Private Sub PilihSifat(sifat As String)
+        selectedSifat = sifat
+        Dim isJinak = (sifat = "jinak")
+        btnJinak.BackColor = If(isJinak, Color.FromArgb(21, 101, 192), Color.FromArgb(24, 33, 39))
+        btnJinak.FlatAppearance.BorderColor = If(isJinak, Color.FromArgb(66, 165, 245), Color.FromArgb(55, 71, 79))
+        btnJinak.ForeColor = If(isJinak, Color.White, GameTheme.TeksRedup)
+
+        btnJahat.BackColor = If(Not isJinak, Color.FromArgb(183, 28, 28), Color.FromArgb(24, 33, 39))
+        btnJahat.FlatAppearance.BorderColor = If(Not isJinak, Color.FromArgb(239, 83, 80), Color.FromArgb(55, 71, 79))
+        btnJahat.ForeColor = If(Not isJinak, Color.White, GameTheme.TeksRedup)
+    End Sub
+
+    Private Sub btnJinak_Click(sender As Object, e As EventArgs) Handles btnJinak.Click
+        PilihSifat("jinak")
+    End Sub
+
+    Private Sub btnJahat_Click(sender As Object, e As EventArgs) Handles btnJahat.Click
+        PilihSifat("jahat")
+    End Sub
+
+    Private Async Sub btnSimpan_Click(sender As Object, e As EventArgs) Handles btnSimpan.Click
+        If Await TryRun(Async Function()
+                            Dim nama = tNamaEntitas.Text.Trim()
+                            If nama = "" Then Throw New BikaException("Isi nama entitas.")
+                            Dim h As New Dictionary(Of String, Object) From {
+                                {"percobaan_id", percobaanId},
+                                {"berhasil", menang},
+                                {"entitas_dilawan", nama},
+                                {"ditangkap", menang},
+                                {"nama_ditangkap", If(menang, nama, "")},
+                                {"sifat", If(menang, selectedSifat, "jahat")},
+                                {"kondisi_agen", "Sehat"},
+                                {"catatan", ""},
+                                {"segel_nol", att("segel_nol")},
+                                {"pakai", att("pakai")}
+                            }
+                            Dim r = Await Rpc("api_selesai", "p_misi", misiId, "p_hasil", h)
+                            If kelas = "unknown" Then Info("Hasil undian sistem: status akhir " & r("status").ToString())
+                        End Function) Then
+            DialogResult = DialogResult.OK
+        End If
+    End Sub
+
+    Private Sub btnBatal_Click(sender As Object, e As EventArgs) Handles btnBatal.Click
+        DialogResult = DialogResult.Cancel
     End Sub
 End Class
