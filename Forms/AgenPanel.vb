@@ -1,6 +1,12 @@
+Imports System.Globalization
+Imports System.Runtime.InteropServices
 Imports System.Text.Json.Nodes
 
 Public Class AgenPanel
+    <DllImport("uxtheme.dll", CharSet:=CharSet.Unicode)>
+    Private Shared Function SetWindowTheme(hWnd As IntPtr, pszSubAppName As String, pszSubIdList As String) As Integer
+    End Function
+
     Private tabel As DataTable
     Private kartuTerpilih As AgentMissionCard
 
@@ -87,20 +93,95 @@ Public Class AgenPanel
         Dim k3 = JsonNode.Parse(an.Rows(0)("k3_cek").ToString()).AsArray()
         Dim sorted = New DataView(items, "", "jenis, nama", DataViewRowState.CurrentRows).ToTable()
 
+        Dim danaMisi As Decimal = 0D
+        If tabel IsNot Nothing Then
+            Dim found = tabel.Select("id = " & id)
+            If found.Length > 0 Then danaMisi = GameTheme.SafeNum(found(0), "uang_muka")
+        End If
+        If danaMisi <= 0D AndAlso an.Rows.Count > 0 AndAlso an.Rows(0).Table.Columns.Contains("estimasi") Then
+            Dim est = JsonNode.Parse(an.Rows(0)("estimasi").ToString())
+            If est?("uang_muka") IsNot Nothing Then Decimal.TryParse(est("uang_muka").ToString(), danaMisi)
+        End If
+
+        Dim idCulture = CultureInfo.GetCultureInfo("id-ID")
+        Dim fmtRp = Function(v As Decimal) "Rp " & v.ToString("N0", idCulture)
+
         Dim cards As New List(Of ItemStepperCard)
-        Using d As New DlgForm($"Permintaan logistik - misi #{id}", 910, 680)
+        Using d As New DlgForm($"Permintaan logistik - misi #{id}", 1000, 740)
+            d.Body.Padding = New Padding(12, 8, 12, 8)
+            Dim contentW = 958
+
+            ' Bar dana misi & total permintaan
+            Dim pnlDana As New GamePanel With {
+                .Size = New Size(contentW, 44),
+                .BackColor = GameTheme.Panel,
+                .WarnaBorder = GameTheme.Garis,
+                .TebalBorder = 1.0F,
+                .Radius = 8,
+                .Padding = New Padding(14, 10, 14, 10),
+                .Margin = New Padding(0, 0, 0, 10)
+            }
+            Dim lblDana As New Label With {
+                .Text = $"Dana misi (uang muka diterima): {fmtRp(danaMisi)}",
+                .Dock = DockStyle.Left,
+                .AutoSize = True,
+                .Font = GameTheme.FontIsi(10.0F, True),
+                .ForeColor = GameTheme.Teks,
+                .BackColor = Color.Transparent
+            }
+            Dim lblTotalReq As New Label With {
+                .Text = $"Total permintaan: {fmtRp(0D)} (0 item)",
+                .Dock = DockStyle.Right,
+                .AutoSize = True,
+                .Font = GameTheme.FontIsi(10.0F, True),
+                .ForeColor = GameTheme.Teal,
+                .BackColor = Color.Transparent
+            }
+            pnlDana.Controls.Add(lblTotalReq)
+            pnlDana.Controls.Add(lblDana)
+            d.Body.Controls.Add(pnlDana)
+
             Dim lblKet = Lbl("Syarat Wajib K3 & Meteran Segel otomatis terkunci. Atur jumlah item tambahan menggunakan tombol [−] / [+].")
-            lblKet.ForeColor = GameTheme.Teks
-            lblKet.MaximumSize = New Size(860, 0)
+            lblKet.ForeColor = GameTheme.TeksRedup
+            lblKet.MaximumSize = New Size(contentW, 0)
+            lblKet.Margin = New Padding(2, 0, 2, 10)
             d.Body.Controls.Add(lblKet)
 
             Dim flCards As New FlowLayoutPanel With {
-                .Size = New Size(868, 492),
+                .Size = New Size(contentW, 504),
                 .AutoScroll = True,
                 .WrapContents = True,
                 .BackColor = GameTheme.Bg,
-                .Padding = New Padding(4)
+                .Padding = New Padding(4),
+                .Margin = New Padding(0)
             }
+            AddHandler flCards.HandleCreated, Sub(s, e)
+                                                  Try
+                                                      SetWindowTheme(flCards.Handle, "DarkMode_Explorer", Nothing)
+                                                  Catch
+                                                  End Try
+                                              End Sub
+
+            Dim updateTotals =
+                Sub()
+                    Dim totalBiaya As Decimal = 0D
+                    Dim totalUnit As Integer = 0
+                    Dim jenisDipilih As Integer = 0
+                    For Each c In cards
+                        If c.Jumlah > 0 Then
+                            jenisDipilih += 1
+                            totalUnit += c.Jumlah
+                            totalBiaya += c.Harga * c.Jumlah
+                        End If
+                    Next
+                    lblTotalReq.Text = $"Total permintaan: {fmtRp(totalBiaya)} ({totalUnit} item)"
+                    If danaMisi > 0D AndAlso totalBiaya > danaMisi Then
+                        lblTotalReq.ForeColor = GameTheme.Merah
+                    Else
+                        lblTotalReq.ForeColor = GameTheme.Teal
+                    End If
+                    d.FooterLeft.Text = $"{jenisDipilih} jenis item dipilih"
+                End Sub
 
             For Each row As DataRow In sorted.Rows
                 Dim itemId = Convert.ToInt32(row("id"))
@@ -115,10 +196,12 @@ Public Class AgenPanel
                 Dim terkunci = (qtyK3 > 0) OrElse isMeteran
                 Dim awal = If(isMeteran AndAlso qtyK3 = 0, 1, qtyK3)
                 Dim card As New ItemStepperCard(row, awal, terkunci)
+                AddHandler card.JumlahBerubah, updateTotals
                 cards.Add(card)
                 flCards.Controls.Add(card)
             Next
             d.Body.Controls.Add(flCards)
+            updateTotals()
 
             d.OkAction = Async Function()
                              Dim arr As New List(Of Object)
@@ -158,7 +241,12 @@ Public Class AgenPanel
         Inherits GamePanel
         Public ReadOnly ItemId As Integer
         Public ReadOnly Terkunci As Boolean
+        Public ReadOnly Harga As Decimal
+        Public Event JumlahBerubah()
+
+        Private ReadOnly hasStok As Boolean
         Private ReadOnly maxStok As Integer
+        Private ReadOnly lblInfo As New Label
         Private ReadOnly lblQty As New Label
         Private ReadOnly btnMinus As New Button
         Private ReadOnly btnPlus As New Button
@@ -174,11 +262,11 @@ Public Class AgenPanel
             ItemId = GameTheme.SafeInt(row, "id")
             Terkunci = locked
             _jumlah = Math.Max(0, awal)
-            Dim hasStok = row.Table.Columns.Contains("stok_tersedia") AndAlso Not IsDBNull(row("stok_tersedia"))
+            hasStok = row.Table.Columns.Contains("stok_tersedia") AndAlso Not IsDBNull(row("stok_tersedia"))
             maxStok = If(hasStok, Math.Max(0, GameTheme.SafeInt(row, "stok_tersedia")), Integer.MaxValue)
 
-            Size = New Size(268, 238)
-            Margin = New Padding(6)
+            Size = New Size(300, 242)
+            Margin = New Padding(5)
             Padding = New Padding(10)
             Radius = 10
             BackColor = GameTheme.Panel
@@ -187,13 +275,13 @@ Public Class AgenPanel
 
             Dim nama = GameTheme.SafeText(row, "nama")
             Dim kodeK3 = GameTheme.SafeText(row, "kode_k3")
-            Dim harga = GameTheme.SafeNum(row, "harga")
-            If harga = 0D Then harga = GameTheme.SafeNum(row, "harga_satuan")
-            If harga = 0D Then harga = GameTheme.SafeNum(row, "biaya")
+            Harga = GameTheme.SafeNum(row, "harga")
+            If Harga = 0D Then Harga = GameTheme.SafeNum(row, "harga_satuan")
+            If Harga = 0D Then Harga = GameTheme.SafeNum(row, "biaya")
 
             Dim pic As New PictureBox With {
                 .Location = New Point(10, 10),
-                .Size = New Size(248, 96),
+                .Size = New Size(280, 96),
                 .SizeMode = PictureBoxSizeMode.Zoom,
                 .BackColor = Color.FromArgb(10, 14, 17)
             }
@@ -218,42 +306,37 @@ Public Class AgenPanel
             Dim lblNama As New Label With {
                 .Text = nama,
                 .Location = New Point(10, 112),
-                .Size = New Size(248, 34),
+                .AutoSize = True,
+                .MaximumSize = New Size(280, 0),
                 .Font = GameTheme.FontIsi(9.5F, True),
                 .ForeColor = GameTheme.Teks,
-                .BackColor = Color.Transparent,
-                .AutoEllipsis = True
+                .BackColor = Color.Transparent
             }
             Controls.Add(lblNama)
 
-            Dim infoTeks = Rp(harga)
-            If hasStok Then infoTeks &= $"  •  Stok: {maxStok}"
-            Dim lblHarga As New Label With {
-                .Text = infoTeks,
-                .Location = New Point(10, 148),
-                .Size = New Size(248, 20),
-                .Font = GameTheme.FontKecil(8.5F),
-                .ForeColor = GameTheme.Amber,
-                .BackColor = Color.Transparent
-            }
-            Controls.Add(lblHarga)
+            lblInfo.Location = New Point(10, 158)
+            lblInfo.Size = New Size(280, 22)
+            lblInfo.Font = GameTheme.FontKecil(8.5F)
+            lblInfo.ForeColor = GameTheme.Amber
+            lblInfo.BackColor = Color.Transparent
+            Controls.Add(lblInfo)
 
             btnMinus.Text = "−"
-            btnMinus.Size = New Size(44, 34)
-            btnMinus.Location = New Point(10, 184)
+            btnMinus.Size = New Size(46, 36)
+            btnMinus.Location = New Point(10, 190)
             GameTheme.StyleButton(btnMinus)
             btnMinus.AutoSize = False
 
-            lblQty.Location = New Point(60, 184)
-            lblQty.Size = New Size(148, 34)
+            lblQty.Location = New Point(62, 190)
+            lblQty.Size = New Size(176, 36)
             lblQty.TextAlign = ContentAlignment.MiddleCenter
             lblQty.Font = GameTheme.FontJudul(13.0F)
             lblQty.ForeColor = If(locked, GameTheme.Amber, GameTheme.Teks)
             lblQty.BackColor = Color.FromArgb(10, 14, 17)
 
             btnPlus.Text = "+"
-            btnPlus.Size = New Size(44, 34)
-            btnPlus.Location = New Point(214, 184)
+            btnPlus.Size = New Size(46, 36)
+            btnPlus.Location = New Point(244, 190)
             GameTheme.StyleButton(btnPlus, True)
             btnPlus.AutoSize = False
 
@@ -261,12 +344,14 @@ Public Class AgenPanel
                                            If _jumlah > 0 AndAlso Not Terkunci Then
                                                _jumlah -= 1
                                                RefreshStepper()
+                                               RaiseEvent JumlahBerubah()
                                            End If
                                        End Sub
             AddHandler btnPlus.Click, Sub(s, e)
                                           If Not Terkunci AndAlso _jumlah < maxStok Then
                                               _jumlah += 1
                                               RefreshStepper()
+                                              RaiseEvent JumlahBerubah()
                                           End If
                                       End Sub
 
@@ -278,6 +363,14 @@ Public Class AgenPanel
 
         Private Sub RefreshStepper()
             lblQty.Text = _jumlah.ToString()
+            Dim fmtHarga = "Rp " & Harga.ToString("N0", CultureInfo.GetCultureInfo("id-ID"))
+            If hasStok Then
+                Dim sisa = Math.Max(0, maxStok - _jumlah)
+                lblInfo.Text = $"{fmtHarga}  •  Stok: {sisa}"
+                lblInfo.ForeColor = If(sisa = 0, GameTheme.Merah, GameTheme.Amber)
+            Else
+                lblInfo.Text = fmtHarga
+            End If
             btnMinus.Enabled = (Not Terkunci) AndAlso (_jumlah > 0)
             btnPlus.Enabled = (Not Terkunci) AndAlso (_jumlah < maxStok)
             If Not Terkunci Then

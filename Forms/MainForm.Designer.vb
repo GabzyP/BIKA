@@ -17,49 +17,53 @@ Partial Class MainForm
 
     <System.Diagnostics.DebuggerStepThrough()>
     Private Sub InitializeComponent()
-        btnKeluar = New System.Windows.Forms.Button()
-        host = New System.Windows.Forms.Panel()
+        btnKeluar = New Button()
+        host = New Panel()
+        host.SuspendLayout()
         SuspendLayout()
-        '
-        'btnKeluar
-        '
-        btnKeluar.Anchor = CType((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
-        btnKeluar.BackColor = System.Drawing.Color.FromArgb(CByte(62), CByte(32), CByte(32))
-        btnKeluar.Cursor = System.Windows.Forms.Cursors.Hand
-        btnKeluar.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(CByte(239), CByte(83), CByte(80))
-        btnKeluar.FlatAppearance.BorderSize = 1
-        btnKeluar.FlatStyle = System.Windows.Forms.FlatStyle.Flat
-        btnKeluar.Font = New System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold)
-        btnKeluar.ForeColor = System.Drawing.Color.FromArgb(CByte(255), CByte(205), CByte(210))
-        btnKeluar.Location = New System.Drawing.Point(1160, 122)
+        ' 
+        ' btnKeluar
+        ' 
+        btnKeluar.Anchor = AnchorStyles.Top Or AnchorStyles.Right
+        btnKeluar.BackColor = Color.FromArgb(CByte(62), CByte(32), CByte(32))
+        btnKeluar.Cursor = Cursors.Hand
+        btnKeluar.FlatAppearance.BorderColor = Color.FromArgb(CByte(239), CByte(83), CByte(80))
+        btnKeluar.FlatStyle = FlatStyle.Flat
+        btnKeluar.Font = New Font("Segoe UI", 9.5F, FontStyle.Bold)
+        btnKeluar.ForeColor = Color.FromArgb(CByte(255), CByte(205), CByte(210))
+        btnKeluar.Location = New Point(1740, 18)
+        btnKeluar.Margin = New Padding(4)
         btnKeluar.Name = "btnKeluar"
-        btnKeluar.Size = New System.Drawing.Size(98, 34)
+        btnKeluar.Size = New Size(147, 51)
         btnKeluar.TabIndex = 0
         btnKeluar.Text = "KELUAR"
         btnKeluar.UseVisualStyleBackColor = False
-        '
-        'host
-        '
-        host.BackColor = System.Drawing.Color.FromArgb(CByte(13), CByte(18), CByte(22))
-        host.Dock = System.Windows.Forms.DockStyle.Fill
-        host.Location = New System.Drawing.Point(3, 64)
+        ' 
+        ' host
+        ' 
+        host.BackColor = Color.FromArgb(CByte(13), CByte(18), CByte(22))
+        host.Controls.Add(btnKeluar)
+        host.Dock = DockStyle.Fill
+        host.Location = New Point(4, 96)
+        host.Margin = New Padding(4)
         host.Name = "host"
-        host.Size = New System.Drawing.Size(1274, 733)
+        host.Size = New Size(1912, 1100)
         host.TabIndex = 1
-        '
-        'MainForm
-        '
-        AutoScaleDimensions = New System.Drawing.SizeF(96.0F, 96.0F)
-        AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi
-        BackColor = System.Drawing.Color.FromArgb(CByte(13), CByte(18), CByte(22))
-        ClientSize = New System.Drawing.Size(1280, 800)
-        Controls.Add(btnKeluar)
+        ' 
+        ' MainForm
+        ' 
+        AutoScaleDimensions = New SizeF(144.0F, 144.0F)
+        AutoScaleMode = AutoScaleMode.Dpi
+        BackColor = Color.FromArgb(CByte(13), CByte(18), CByte(22))
+        ClientSize = New Size(1920, 1200)
         Controls.Add(host)
-        MinimumSize = New System.Drawing.Size(1100, 700)
+        Margin = New Padding(4)
+        MinimumSize = New Size(1650, 1050)
         Name = "MainForm"
-        Padding = New System.Windows.Forms.Padding(3, 64, 3, 3)
+        Padding = New Padding(4, 96, 4, 4)
         Text = "SI-BIKA"
-        WindowState = System.Windows.Forms.FormWindowState.Maximized
+        WindowState = FormWindowState.Maximized
+        host.ResumeLayout(False)
         ResumeLayout(False)
     End Sub
 

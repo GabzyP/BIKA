@@ -32,7 +32,6 @@ Partial Class LoginForm
         tEmail = New MaterialSkin.Controls.MaterialTextBox2()
         tPass = New MaterialSkin.Controls.MaterialTextBox2()
         btnLogin = New MaterialSkin.Controls.MaterialButton()
-        lblFooter = New Label()
         canvas.SuspendLayout()
         card.SuspendLayout()
         tblLayout.SuspendLayout()
@@ -78,7 +77,6 @@ Partial Class LoginForm
         tblLayout.Controls.Add(tEmail, 0, 4)
         tblLayout.Controls.Add(tPass, 0, 5)
         tblLayout.Controls.Add(btnLogin, 0, 6)
-        tblLayout.Controls.Add(lblFooter, 0, 7)
         tblLayout.Dock = DockStyle.Fill
         tblLayout.Location = New Point(40, 33)
         tblLayout.Margin = New Padding(4, 5, 4, 5)
@@ -231,20 +229,6 @@ Partial Class LoginForm
         btnLogin.Type = MaterialSkin.Controls.MaterialButton.MaterialButtonType.Contained
         btnLogin.UseAccentColor = True
         btnLogin.UseVisualStyleBackColor = True
-        ' 
-        ' lblFooter
-        ' 
-        lblFooter.Anchor = AnchorStyles.None
-        lblFooter.AutoSize = True
-        lblFooter.BackColor = Color.Transparent
-        lblFooter.Font = New Font("Segoe UI", 8.5F)
-        lblFooter.ForeColor = Color.FromArgb(CByte(144), CByte(164), CByte(174))
-        lblFooter.Location = New Point(115, 744)
-        lblFooter.Margin = New Padding(4, 0, 4, 0)
-        lblFooter.Name = "lblFooter"
-        lblFooter.Size = New Size(360, 23)
-        lblFooter.TabIndex = 4
-        lblFooter.Text = "Akses terbatas - hanya petugas BIKA terdaftar"
         ' 
         ' LoginForm
         ' 

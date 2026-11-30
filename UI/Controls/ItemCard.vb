@@ -1,34 +1,121 @@
 Option Strict Off
 Imports System.IO
 
-''' <summary>
-''' Pemetaan ikon item: memilih file Assets\ikon_*.png berdasarkan kode_k3 / nama item.
-''' Ikon yang tersedia di paket 2: senter, air_suci, talisman, kemenyan, meteran, kit (bawaan umum).
-''' Taruh file ini di folder Controls\.
-''' </summary>
 Public Module ItemAssets
     Private ReadOnly Cache As New Dictionary(Of String, Image)
 
     Private Function Muat(namaFile As String) As Image
         If Cache.ContainsKey(namaFile) Then Return Cache(namaFile)
-        Dim p = Path.Combine(AppContext.BaseDirectory, "Assets", namaFile)
         Dim img As Image = Nothing
-        If File.Exists(p) Then
-            Using fs As New FileStream(p, FileMode.Open, FileAccess.Read)
-                img = Image.FromStream(fs).Clone()
-            End Using
+        ' 1. File lokal di folder Assets (mode pengembangan / folder publish).
+        Try
+            Dim p = Path.Combine(AppContext.BaseDirectory, "Assets", namaFile)
+            If File.Exists(p) Then
+                Using fs As New FileStream(p, FileMode.Open, FileAccess.Read, FileShare.Read)
+                    Using src = Image.FromStream(fs)
+                        img = New Bitmap(src)
+                    End Using
+                End Using
+            End If
+        Catch
+            img = Nothing
+        End Try
+        ' 2. AssetStore: cache disk / unduhan Supabase Storage (untuk .exe tunggal).
+        If img Is Nothing Then
+            Try
+                img = AssetStore.Get(namaFile)
+            Catch
+                img = Nothing
+            End Try
         End If
         Cache(namaFile) = img
         Return img
     End Function
 
     Public Function ForItem(kodeK3 As String, nama As String) As Image
-        Dim s = ((If(kodeK3, "") & " " & If(nama, "")).ToLower())
-        If s.Contains("meteran") OrElse s.Contains("segel") Then Return Muat("ikon_meteran.png")
-        If s.Contains("senter") OrElse s.Contains("lampu") Then Return Muat("ikon_senter.png")
-        If s.Contains("air") OrElse s.Contains("suci") OrElse s.Contains("holy") Then Return Muat("ikon_air_suci.png")
-        If s.Contains("talisman") OrElse s.Contains("jimat") OrElse s.Contains("kertas") OrElse s.Contains("ofuda") Then Return Muat("ikon_talisman.png")
+        Dim k = If(kodeK3, "").Trim().ToUpper()
+        Dim s = " " & If(nama, "").ToLower() & " "
+
+        ' Kode K3 eksplisit didahulukan.
+        Select Case k
+            Case "EMF" : Return Muat("ikon_emf.png")
+            Case "KONTAINER" : Return Muat("ikon_kontainer.png")
+            Case "METERAN" : Return Muat("ikon_meteran.png")
+            Case "GARAM" : Return Muat("ikon_garam.png")
+            Case "KEMENYAN" : Return Muat("ikon_kemenyan.png")
+            Case "SEGEL_REHAB" : Return Muat("ikon_benang.png")
+        End Select
+
+        ' --- ALAT (kata khas benda dulu) ---
+        If s.Contains("sangkakala") Then Return Muat("ikon_sangkakala.png")
+        If s.Contains("astrolab") Then Return Muat("ikon_astrolab.png")
+        If s.Contains("aspersorium") Then Return Muat("ikon_aspersorium.png")
+        If s.Contains("kandelabr") Then Return Muat("ikon_kandelabr.png")
+        If s.Contains("tabut") Then Return Muat("ikon_tabut.png")
+        If s.Contains("perisai") Then Return Muat("ikon_perisai.png")
+        If s.Contains("cincin") Then Return Muat("ikon_cincin.png")
+        If s.Contains("bilah") Then Return Muat("ikon_bilah.png")
+        If s.Contains("mangkuk") Then Return Muat("ikon_mangkuk.png")
+        If s.Contains("bejana") Then Return Muat("ikon_bejana.png")
+        If s.Contains("cawan") Then Return Muat("ikon_cawan.png")
+        If s.Contains("pedupaan") OrElse s.Contains("thurible") Then Return Muat("ikon_pedupaan.png")
+        If s.Contains("lonceng") Then Return Muat("ikon_lonceng.png")
+        If s.Contains("jubah") Then Return Muat("ikon_jubah.png")
+        If s.Contains("kerudung") Then Return Muat("ikon_kerudung.png")
+        If s.Contains("rantai") Then Return Muat("ikon_rantai.png")
+        If s.Contains("paku") Then Return Muat("ikon_paku.png")
+        If s.Contains("tombak") Then Return Muat("ikon_tombak.png")
+        If s.Contains("rosario") Then Return Muat("ikon_rosario.png")
+        If s.Contains("tasbih") Then Return Muat("ikon_tasbih.png")
+        If s.Contains("cermin perunggu") Then Return Muat("ikon_cermin_perunggu.png")
+        If s.Contains("cermin") Then Return Muat("ikon_cermin_perak.png")
+        If s.Contains("lentera katakomba") Then Return Muat("ikon_lentera_katakomba.png")
+        If s.Contains("lentera") Then Return Muat("ikon_lentera_kuningan.png")
+        If s.Contains("salib patriarkat") Then Return Muat("ikon_salib_patriarkat.png")
+        If s.Contains("salib medali") Then Return Muat("ikon_salib_medali.png")
+        If s.Contains("salib") Then Return Muat("ikon_salib_kayu.png")
+        If s.Contains("tongkat gembala") Then Return Muat("ikon_tongkat_gembala.png")
+        If s.Contains("tongkat harun") Then Return Muat("ikon_tongkat_harun.png")
+        If s.Contains("tongkat") Then Return Muat("ikon_tongkat_zaitun.png")
+
+        ' --- PERLENGKAPAN ---
+        If s.Contains("garam laut") Then Return Muat("ikon_garam_laut.png")
+        If s.Contains("garam bukit") Then Return Muat("ikon_garam_bukit.png")
+        If s.Contains("garam") Then Return Muat("ikon_garam.png")
+        If s.Contains("getah") Then Return Muat("ikon_getah.png")
+        If s.Contains("buhur") Then Return Muat("ikon_buhur.png")
         If s.Contains("kemenyan") OrElse s.Contains("dupa") Then Return Muat("ikon_kemenyan.png")
+        If s.Contains("gaharu") Then Return Muat("ikon_gaharu.png")
+        If s.Contains("bidara") Then Return Muat("ikon_bidara.png")
+        If s.Contains("minyak urapan") Then Return Muat("ikon_minyak_urapan.png")
+        If s.Contains("minyak krisma") Then Return Muat("ikon_minyak_krisma.png")
+        If s.Contains("minyak santo") Then Return Muat("ikon_minyak_benediktus.png")
+        If s.Contains("minyak kasturi") Then Return Muat("ikon_minyak_kasturi.png")
+        If s.Contains("minyak zaitun") Then Return Muat("ikon_minyak_zaitun.png")
+        If s.Contains("minyak") Then Return Muat("ikon_minyak_umum.png")
+        If s.Contains("lilin paskah") Then Return Muat("ikon_lilin_paskah.png")
+        If s.Contains("lilin") Then Return Muat("ikon_lilin_novena.png")
+        If s.Contains("yordan") OrElse s.Contains("sungai") Then Return Muat("ikon_air_yordan.png")
+        If s.Contains("lourdes") Then Return Muat("ikon_air_lourdes.png")
+        If s.Contains("basilika") Then Return Muat("ikon_air_basilika.png")
+        If s.Contains("zamzam") Then Return Muat("ikon_air_zamzam.png")
+        If s.Contains("hujan") OrElse s.Contains("lailatul") Then Return Muat("ikon_air_qadar.png")
+        If s.Contains("air") Then Return Muat("ikon_air_suci.png")
+        If s.Contains("tanah suci golgota") OrElse s.Contains("golgota") Then Return Muat("ikon_tanah_golgota.png")
+        If s.Contains("tanah") Then Return Muat("ikon_tanah_bakka.png")
+        If s.Contains("kelopak") OrElse s.Contains("mawar") Then Return Muat("ikon_kelopak_mawar.png")
+        If s.Contains("perkamen") Then Return Muat("ikon_perkamen.png")
+        If s.Contains("hosti") Then Return Muat("ikon_hosti.png")
+        If s.Contains("kapur") Then Return Muat("ikon_kapur.png")
+        If s.Contains("anggur") Then Return Muat("ikon_anggur.png")
+        If s.Contains("abu") Then Return Muat("ikon_abu.png")
+        If s.Contains("palma") Then Return Muat("ikon_daun_palma.png")
+        If s.Contains("benang") Then Return Muat("ikon_benang.png")
+
+        ' --- Cadangan umum ---
+        If s.Contains("senter") OrElse s.Contains("lampu") Then Return Muat("ikon_senter.png")
+        If s.Contains("talisman") OrElse s.Contains("jimat") OrElse s.Contains("ofuda") Then Return Muat("ikon_talisman.png")
+        If s.Contains("segel") Then Return Muat("ikon_segel.png")
         Return Muat("ikon_kit.png")
     End Function
 End Module
@@ -69,7 +156,7 @@ Public Class ItemCard
     Public Sub New(r As DataRow)
         Row = r
         ItemId = GameTheme.SafeInt(r, "id")
-        Size = New Size(232, 294)
+        Size = New Size(232, 272)
         Margin = New Padding(8)
         Cursor = Cursors.Hand
         If Menipis Then WarnaBorder = GameTheme.Amber
@@ -91,31 +178,32 @@ Public Class ItemCard
 
         Dim stok As New Label With {.Text = $"Tersedia {GameTheme.SafeInt(r, "stok_tersedia")}", .Font = GameTheme.FontIsi(13, True),
             .ForeColor = If(Menipis, GameTheme.Amber, GameTheme.Teks), .Location = New Point(12, y), .AutoSize = True, .BackColor = Color.Transparent}
-        Controls.Add(stok) : y += 24
+        Controls.Add(stok) : y += Math.Max(32, stok.PreferredHeight + 8)
 
-        Dim pinjam As New Label With {.Text = $"Dipinjam {GameTheme.SafeInt(r, "stok_dipinjam")}  •  Total {GameTheme.SafeInt(r, "total")}",
-            .Font = GameTheme.FontKecil(9), .ForeColor = GameTheme.TeksRedup, .Location = New Point(12, y), .AutoSize = True, .BackColor = Color.Transparent}
-        Controls.Add(pinjam) : y += 20
+        Dim isiBawah As Integer = y
 
         If Menipis Then
             Dim w As New Label With {.Text = $"⚠ MENIPIS (ambang min {GameTheme.SafeInt(r, "ambang_min")})", .Font = GameTheme.FontIsi(8.5, True),
                 .ForeColor = GameTheme.Amber, .Location = New Point(12, y), .AutoSize = True, .BackColor = Color.Transparent}
             Controls.Add(w)
+            isiBawah = y + w.PreferredHeight
         End If
 
+        Height = Math.Max(272, isiBawah + 54)
         Dim pnlBtn As New TableLayoutPanel With {
-            .Location = New Point(10, 248),
+            .Location = New Point(10, Height - 46),
             .Size = New Size(212, 34),
             .ColumnCount = 2,
             .RowCount = 1,
-            .BackColor = Color.Transparent
+            .BackColor = Color.Transparent,
+            .Anchor = AnchorStyles.Bottom Or AnchorStyles.Left Or AnchorStyles.Right
         }
         pnlBtn.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 50.0F))
         pnlBtn.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 50.0F))
         pnlBtn.RowStyles.Add(New RowStyle(SizeType.Percent, 100.0F))
 
         Dim btnIn As New Button With {
-            .Text = "STOK MASUK", .Dock = DockStyle.Fill, .Margin = New Padding(0, 0, 3, 0),
+            .Text = "MASUK", .Dock = DockStyle.Fill, .Margin = New Padding(0, 0, 3, 0),
             .FlatStyle = FlatStyle.Flat, .BackColor = Color.FromArgb(0, 77, 64), .ForeColor = GameTheme.Teal,
             .Font = GameTheme.FontIsi(8.0F, True), .Cursor = Cursors.Hand
         }
@@ -123,7 +211,7 @@ Public Class ItemCard
         AddHandler btnIn.Click, Sub(s, e) RaiseEvent MasukClicked(Me)
 
         Dim btnOut As New Button With {
-            .Text = "STOK KELUAR", .Dock = DockStyle.Fill, .Margin = New Padding(3, 0, 0, 0),
+            .Text = "KELUAR", .Dock = DockStyle.Fill, .Margin = New Padding(3, 0, 0, 0),
             .FlatStyle = FlatStyle.Flat, .BackColor = Color.FromArgb(62, 39, 35), .ForeColor = GameTheme.Amber,
             .Font = GameTheme.FontIsi(8.0F, True), .Cursor = Cursors.Hand
         }

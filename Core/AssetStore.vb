@@ -17,7 +17,7 @@ Imports System.Threading.Tasks
 Public Module AssetStore
     ' URL publik yang diminta. Jika host ini tidak bisa dijangkau (mis. beda/typo
     ' project ref), kode otomatis mencoba host dari AppConfig.Url sebagai cadangan.
-    Private Const StorageUrl As String = "https://kxkoeybrcyfjmtsobk.supabase.co/storage/v1/object/public/aset/"
+    Private Const StorageUrl As String = "https://kxkoeybrcyftfjmtsobk.supabase.co/storage/v1/object/public/aset/"
     Private Const RetryDetik As Integer = 20
 
     Private ReadOnly Sync As New Object()

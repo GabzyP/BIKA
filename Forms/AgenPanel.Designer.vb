@@ -17,192 +17,203 @@ Partial Class AgenPanel
 
     <System.Diagnostics.DebuggerStepThrough()>
     Private Sub InitializeComponent()
-        header = New BIKA.GamePanel()
-        picAvatar = New System.Windows.Forms.PictureBox()
-        lblNama = New System.Windows.Forms.Label()
-        lblPeran = New System.Windows.Forms.Label()
-        barisKpi = New System.Windows.Forms.FlowLayoutPanel()
-        kTotal = New BIKA.KpiCard()
-        kAktif = New BIKA.KpiCard()
-        kContain = New BIKA.KpiCard()
-        kDeath = New BIKA.KpiCard()
-        btnSegar = New System.Windows.Forms.Button()
-        papan = New System.Windows.Forms.FlowLayoutPanel()
-        lblKosong = New System.Windows.Forms.Label()
+        header = New GamePanel()
+        picAvatar = New PictureBox()
+        lblNama = New Label()
+        lblPeran = New Label()
+        barisKpi = New FlowLayoutPanel()
+        kTotal = New KpiCard()
+        kAktif = New KpiCard()
+        kContain = New KpiCard()
+        kDeath = New KpiCard()
+        btnSegar = New Button()
+        papan = New FlowLayoutPanel()
+        lblKosong = New Label()
         header.SuspendLayout()
-        CType(picAvatar, System.ComponentModel.ISupportInitialize).BeginInit()
+        CType(picAvatar, ComponentModel.ISupportInitialize).BeginInit()
         barisKpi.SuspendLayout()
         papan.SuspendLayout()
         SuspendLayout()
-        '
-        'header
-        '
-        header.BackColor = System.Drawing.Color.FromArgb(24, 33, 39)
+        ' 
+        ' header
+        ' 
+        header.BackColor = Color.FromArgb(CByte(24), CByte(33), CByte(39))
         header.Controls.Add(picAvatar)
         header.Controls.Add(lblNama)
         header.Controls.Add(lblPeran)
-        header.Dock = System.Windows.Forms.DockStyle.Top
-        header.Location = New System.Drawing.Point(0, 0)
+        header.Dock = DockStyle.Top
+        header.Location = New Point(0, 0)
+        header.Margin = New Padding(4)
         header.Name = "header"
         header.Radius = 0
-        header.Size = New System.Drawing.Size(1100, 86)
+        header.Size = New Size(2101, 129)
         header.TabIndex = 0
-        header.TebalBorder = 1.0F
-        header.WarnaBorder = System.Drawing.Color.FromArgb(55, 71, 79)
-        '
-        'picAvatar
-        '
-        picAvatar.BackColor = System.Drawing.Color.FromArgb(34, 46, 53)
-        picAvatar.Location = New System.Drawing.Point(16, 11)
+        header.TebalBorder = 1F
+        header.WarnaBorder = Color.FromArgb(CByte(55), CByte(71), CByte(79))
+        ' 
+        ' picAvatar
+        ' 
+        picAvatar.BackColor = Color.FromArgb(CByte(34), CByte(46), CByte(53))
+        picAvatar.Location = New Point(24, 16)
+        picAvatar.Margin = New Padding(4)
         picAvatar.Name = "picAvatar"
-        picAvatar.Size = New System.Drawing.Size(64, 64)
-        picAvatar.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom
+        picAvatar.Size = New Size(96, 96)
+        picAvatar.SizeMode = PictureBoxSizeMode.Zoom
         picAvatar.TabIndex = 0
         picAvatar.TabStop = False
-        '
-        'lblNama
-        '
+        ' 
+        ' lblNama
+        ' 
         lblNama.AutoSize = True
-        lblNama.BackColor = System.Drawing.Color.Transparent
-        lblNama.Font = New System.Drawing.Font("Segoe UI", 17.0F, System.Drawing.FontStyle.Bold)
-        lblNama.ForeColor = System.Drawing.Color.FromArgb(236, 239, 241)
-        lblNama.Location = New System.Drawing.Point(92, 14)
+        lblNama.BackColor = Color.Transparent
+        lblNama.Font = New Font("Segoe UI", 17F, FontStyle.Bold)
+        lblNama.ForeColor = Color.FromArgb(CByte(236), CByte(239), CByte(241))
+        lblNama.Location = New Point(138, 21)
+        lblNama.Margin = New Padding(4, 0, 4, 0)
         lblNama.Name = "lblNama"
-        lblNama.Size = New System.Drawing.Size(124, 31)
+        lblNama.Size = New Size(192, 46)
         lblNama.TabIndex = 1
         lblNama.Text = "Agen BIKA"
-        '
-        'lblPeran
-        '
+        ' 
+        ' lblPeran
+        ' 
         lblPeran.AutoSize = True
-        lblPeran.BackColor = System.Drawing.Color.Transparent
-        lblPeran.Font = New System.Drawing.Font("Segoe UI", 9.5F)
-        lblPeran.ForeColor = System.Drawing.Color.FromArgb(0, 229, 197)
-        lblPeran.Location = New System.Drawing.Point(94, 48)
+        lblPeran.BackColor = Color.Transparent
+        lblPeran.Font = New Font("Segoe UI", 9.5F)
+        lblPeran.ForeColor = Color.FromArgb(CByte(0), CByte(229), CByte(197))
+        lblPeran.Location = New Point(141, 72)
+        lblPeran.Margin = New Padding(4, 0, 4, 0)
         lblPeran.Name = "lblPeran"
-        lblPeran.Size = New System.Drawing.Size(218, 17)
+        lblPeran.Size = New Size(328, 25)
         lblPeran.TabIndex = 2
         lblPeran.Text = "AGEN LAPANGAN  •  Dek Misi Pribadi"
-        '
-        'barisKpi
-        '
-        barisKpi.BackColor = System.Drawing.Color.FromArgb(13, 18, 22)
+        ' 
+        ' barisKpi
+        ' 
+        barisKpi.BackColor = Color.FromArgb(CByte(13), CByte(18), CByte(22))
         barisKpi.Controls.Add(kTotal)
         barisKpi.Controls.Add(kAktif)
         barisKpi.Controls.Add(kContain)
         barisKpi.Controls.Add(kDeath)
         barisKpi.Controls.Add(btnSegar)
-        barisKpi.Dock = System.Windows.Forms.DockStyle.Top
-        barisKpi.Location = New System.Drawing.Point(0, 86)
+        barisKpi.Dock = DockStyle.Top
+        barisKpi.Location = New Point(0, 129)
+        barisKpi.Margin = New Padding(4)
         barisKpi.Name = "barisKpi"
-        barisKpi.Padding = New System.Windows.Forms.Padding(10, 6, 10, 6)
-        barisKpi.Size = New System.Drawing.Size(1100, 122)
+        barisKpi.Padding = New Padding(15, 9, 15, 9)
+        barisKpi.Size = New Size(2101, 183)
         barisKpi.TabIndex = 1
         barisKpi.WrapContents = False
-        '
-        'kTotal
-        '
-        kTotal.BackColor = System.Drawing.Color.FromArgb(24, 33, 39)
-        kTotal.Location = New System.Drawing.Point(16, 12)
-        kTotal.Margin = New System.Windows.Forms.Padding(6)
+        ' 
+        ' kTotal
+        ' 
+        kTotal.BackColor = Color.FromArgb(CByte(24), CByte(33), CByte(39))
+        kTotal.Location = New Point(24, 18)
+        kTotal.Margin = New Padding(9)
         kTotal.Name = "kTotal"
+        kTotal.Padding = New Padding(24, 18, 21, 15)
         kTotal.Radius = 12
-        kTotal.Size = New System.Drawing.Size(220, 96)
+        kTotal.Size = New Size(330, 144)
         kTotal.TabIndex = 0
-        kTotal.TebalBorder = 1.0F
-        kTotal.WarnaBorder = System.Drawing.Color.FromArgb(55, 71, 79)
-        '
-        'kAktif
-        '
-        kAktif.BackColor = System.Drawing.Color.FromArgb(24, 33, 39)
-        kAktif.Location = New System.Drawing.Point(248, 12)
-        kAktif.Margin = New System.Windows.Forms.Padding(6)
+        kTotal.TebalBorder = 1F
+        kTotal.WarnaBorder = Color.FromArgb(CByte(55), CByte(71), CByte(79))
+        ' 
+        ' kAktif
+        ' 
+        kAktif.BackColor = Color.FromArgb(CByte(24), CByte(33), CByte(39))
+        kAktif.Location = New Point(372, 18)
+        kAktif.Margin = New Padding(9)
         kAktif.Name = "kAktif"
+        kAktif.Padding = New Padding(24, 18, 21, 15)
         kAktif.Radius = 12
-        kAktif.Size = New System.Drawing.Size(220, 96)
+        kAktif.Size = New Size(330, 144)
         kAktif.TabIndex = 1
-        kAktif.TebalBorder = 1.0F
-        kAktif.WarnaBorder = System.Drawing.Color.FromArgb(55, 71, 79)
-        '
-        'kContain
-        '
-        kContain.BackColor = System.Drawing.Color.FromArgb(24, 33, 39)
-        kContain.Location = New System.Drawing.Point(480, 12)
-        kContain.Margin = New System.Windows.Forms.Padding(6)
+        kAktif.TebalBorder = 1F
+        kAktif.WarnaBorder = Color.FromArgb(CByte(55), CByte(71), CByte(79))
+        ' 
+        ' kContain
+        ' 
+        kContain.BackColor = Color.FromArgb(CByte(24), CByte(33), CByte(39))
+        kContain.Location = New Point(720, 18)
+        kContain.Margin = New Padding(9)
         kContain.Name = "kContain"
+        kContain.Padding = New Padding(24, 18, 21, 15)
         kContain.Radius = 12
-        kContain.Size = New System.Drawing.Size(220, 96)
+        kContain.Size = New Size(330, 144)
         kContain.TabIndex = 2
-        kContain.TebalBorder = 1.0F
-        kContain.WarnaBorder = System.Drawing.Color.FromArgb(55, 71, 79)
-        '
-        'kDeath
-        '
-        kDeath.BackColor = System.Drawing.Color.FromArgb(24, 33, 39)
-        kDeath.Location = New System.Drawing.Point(712, 12)
-        kDeath.Margin = New System.Windows.Forms.Padding(6)
+        kContain.TebalBorder = 1F
+        kContain.WarnaBorder = Color.FromArgb(CByte(55), CByte(71), CByte(79))
+        ' 
+        ' kDeath
+        ' 
+        kDeath.BackColor = Color.FromArgb(CByte(24), CByte(33), CByte(39))
+        kDeath.Location = New Point(1068, 18)
+        kDeath.Margin = New Padding(9)
         kDeath.Name = "kDeath"
+        kDeath.Padding = New Padding(24, 18, 21, 15)
         kDeath.Radius = 12
-        kDeath.Size = New System.Drawing.Size(220, 96)
+        kDeath.Size = New Size(330, 144)
         kDeath.TabIndex = 3
-        kDeath.TebalBorder = 1.0F
-        kDeath.WarnaBorder = System.Drawing.Color.FromArgb(55, 71, 79)
-        '
-        'btnSegar
-        '
-        btnSegar.BackColor = System.Drawing.Color.FromArgb(0, 77, 64)
-        btnSegar.Cursor = System.Windows.Forms.Cursors.Hand
-        btnSegar.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(0, 229, 197)
+        kDeath.TebalBorder = 1F
+        kDeath.WarnaBorder = Color.FromArgb(CByte(55), CByte(71), CByte(79))
+        ' 
+        ' btnSegar
+        ' 
+        btnSegar.BackColor = Color.FromArgb(CByte(0), CByte(77), CByte(64))
+        btnSegar.Cursor = Cursors.Hand
+        btnSegar.FlatAppearance.BorderColor = Color.FromArgb(CByte(0), CByte(229), CByte(197))
         btnSegar.FlatAppearance.BorderSize = 2
-        btnSegar.FlatStyle = System.Windows.Forms.FlatStyle.Flat
-        btnSegar.Font = New System.Drawing.Font("Segoe UI", 12.0F, System.Drawing.FontStyle.Bold)
-        btnSegar.ForeColor = System.Drawing.Color.FromArgb(0, 229, 197)
-        btnSegar.Location = New System.Drawing.Point(944, 12)
-        btnSegar.Margin = New System.Windows.Forms.Padding(6)
+        btnSegar.FlatStyle = FlatStyle.Flat
+        btnSegar.Font = New Font("Segoe UI", 12F, FontStyle.Bold)
+        btnSegar.ForeColor = Color.FromArgb(CByte(0), CByte(229), CByte(197))
+        btnSegar.Location = New Point(1416, 18)
+        btnSegar.Margin = New Padding(9)
         btnSegar.Name = "btnSegar"
-        btnSegar.Size = New System.Drawing.Size(140, 96)
+        btnSegar.Size = New Size(183, 144)
         btnSegar.TabIndex = 4
         btnSegar.Text = "🔄 SEGARKAN"
         btnSegar.UseVisualStyleBackColor = False
-        '
-        'papan
-        '
+        ' 
+        ' papan
+        ' 
         papan.AutoScroll = True
-        papan.BackColor = System.Drawing.Color.FromArgb(13, 18, 22)
+        papan.BackColor = Color.FromArgb(CByte(13), CByte(18), CByte(22))
         papan.Controls.Add(lblKosong)
-        papan.Dock = System.Windows.Forms.DockStyle.Fill
-        papan.Location = New System.Drawing.Point(0, 208)
+        papan.Dock = DockStyle.Fill
+        papan.Location = New Point(0, 312)
+        papan.Margin = New Padding(4)
         papan.Name = "papan"
-        papan.Padding = New System.Windows.Forms.Padding(10)
-        papan.Size = New System.Drawing.Size(1100, 492)
+        papan.Padding = New Padding(15)
+        papan.Size = New Size(2101, 198)
         papan.TabIndex = 2
-        '
-        'lblKosong
-        '
+        ' 
+        ' lblKosong
+        ' 
         lblKosong.AutoSize = True
-        lblKosong.Font = New System.Drawing.Font("Segoe UI", 11.0F)
-        lblKosong.ForeColor = System.Drawing.Color.FromArgb(144, 164, 174)
-        lblKosong.Location = New System.Drawing.Point(13, 10)
+        lblKosong.Font = New Font("Segoe UI", 11F)
+        lblKosong.ForeColor = Color.FromArgb(CByte(144), CByte(164), CByte(174))
+        lblKosong.Location = New Point(19, 15)
+        lblKosong.Margin = New Padding(4, 0, 4, 0)
         lblKosong.Name = "lblKosong"
-        lblKosong.Size = New System.Drawing.Size(392, 20)
+        lblKosong.Size = New Size(651, 30)
         lblKosong.TabIndex = 0
         lblKosong.Text = "Belum ada misi yang ditugaskan kepadamu. Santai dulu di markas."
         lblKosong.Visible = False
-        '
-        'AgenPanel
-        '
-        AutoScaleDimensions = New System.Drawing.SizeF(96.0F, 96.0F)
-        AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi
-        BackColor = System.Drawing.Color.FromArgb(13, 18, 22)
+        ' 
+        ' AgenPanel
+        ' 
+        AutoScaleDimensions = New SizeF(144F, 144F)
+        AutoScaleMode = AutoScaleMode.Dpi
+        BackColor = Color.FromArgb(CByte(13), CByte(18), CByte(22))
         Controls.Add(papan)
         Controls.Add(barisKpi)
         Controls.Add(header)
-        Dock = System.Windows.Forms.DockStyle.Fill
+        Margin = New Padding(4)
         Name = "AgenPanel"
-        Size = New System.Drawing.Size(1100, 700)
+        Size = New Size(2101, 510)
         header.ResumeLayout(False)
         header.PerformLayout()
-        CType(picAvatar, System.ComponentModel.ISupportInitialize).EndInit()
+        CType(picAvatar, ComponentModel.ISupportInitialize).EndInit()
         barisKpi.ResumeLayout(False)
         papan.ResumeLayout(False)
         papan.PerformLayout()

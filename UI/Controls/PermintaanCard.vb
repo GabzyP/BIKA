@@ -30,7 +30,10 @@ Public Class PermintaanCard
         MisiId = GameTheme.SafeInt(r, "misi_id")
         Dim status = GameTheme.SafeText(r, "status")
         Dim isMenunggu = (status = "menunggu")
-        Size = New Size(318, If(isMenunggu, 252, 208))
+        Width = 318
+        AutoSize = True
+        AutoSizeMode = AutoSizeMode.GrowAndShrink
+        Padding = New Padding(14)
         Margin = New Padding(8)
         Cursor = Cursors.Hand
 
@@ -39,56 +42,90 @@ Public Class PermintaanCard
         If status = "diserahkan" Then warnaStatus = GameTheme.Teal
         If status = "dibatalkan" Then warnaStatus = GameTheme.TeksRedup
 
+        Dim isiKartu As Color = GameTheme.Panel
+        Dim susunan As New TableLayoutPanel With {
+            .Dock = DockStyle.Fill,
+            .AutoSize = True,
+            .AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            .BackColor = isiKartu,
+            .ColumnCount = 1,
+            .RowCount = 0,
+            .Margin = New Padding(0),
+            .Padding = New Padding(0)
+        }
+        susunan.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 290))
+        Controls.Add(susunan)
+
         Dim badge As New Label With {.Text = $"TIER {tier}", .AutoSize = True, .Font = GameTheme.FontIsi(9, True),
             .BackColor = GameTheme.TierColor(tier), .ForeColor = Color.FromArgb(13, 18, 22), .Padding = New Padding(7, 3, 7, 3),
-            .Location = New Point(14, 12)}
+            .Location = New Point(0, 0), .Anchor = AnchorStyles.Top Or AnchorStyles.Left}
         Dim pill As New Label With {.Text = status.ToUpper(), .AutoSize = True, .Font = GameTheme.FontKecil(8),
-            .BackColor = GameTheme.PanelLight, .ForeColor = warnaStatus, .Padding = New Padding(7, 3, 7, 3)}
-        pill.Location = New Point(Width - pill.PreferredWidth - 28, 12)
-        Controls.Add(badge) : Controls.Add(pill)
+            .BackColor = GameTheme.PanelLight, .ForeColor = warnaStatus, .Padding = New Padding(7, 3, 7, 3),
+            .Location = New Point(0, 0), .Anchor = AnchorStyles.Top Or AnchorStyles.Right}
+        Dim pnlHeader As New Panel With {
+            .BackColor = isiKartu,
+            .Size = New Size(290, Math.Max(badge.PreferredSize.Height, pill.PreferredSize.Height) + 4),
+            .Margin = New Padding(0, 0, 0, 8)
+        }
+        pnlHeader.Controls.Add(badge)
+        pnlHeader.Controls.Add(pill)
+        pnlHeader.PerformLayout()
+        pill.Location = New Point(pnlHeader.ClientSize.Width - pill.Width, 0)
+        TambahBaris(susunan, pnlHeader)
 
-        Dim y = 46
         Dim judul As New Label With {.Text = GameTheme.SafeText(r, "properti"), .Font = GameTheme.FontIsi(12, True),
-            .ForeColor = GameTheme.Teks, .Location = New Point(14, y), .Size = New Size(290, 24), .AutoEllipsis = True, .BackColor = Color.Transparent}
-        Controls.Add(judul) : y += 26
-
-        Dim info As New Label With {.Text = $"{GameTheme.SafeText(r, "nomor")}  •  Agen: {GameTheme.SafeText(r, "agen")}",
-            .Font = GameTheme.FontKecil(9), .ForeColor = GameTheme.TeksRedup, .Location = New Point(14, y), .Size = New Size(290, 20),
-            .AutoEllipsis = True, .BackColor = Color.Transparent}
-        Controls.Add(info) : y += 26
+            .ForeColor = GameTheme.Teks, .AutoSize = True, .MaximumSize = New Size(290, 0), .BackColor = isiKartu,
+            .Margin = New Padding(0, 0, 0, 2)}
 
         Dim isi As New Label With {.Text = "🎒 " & GameTheme.SafeText(r, "ringkasan"), .Font = GameTheme.FontIsi(9.5),
-            .ForeColor = GameTheme.Teks, .Location = New Point(14, y), .Size = New Size(290, 58), .BackColor = Color.Transparent}
-        Controls.Add(isi) : y += 62
+            .ForeColor = GameTheme.Teks, .AutoSize = True, .MaximumSize = New Size(290, 0), .BackColor = isiKartu,
+            .Margin = New Padding(0, 0, 0, 8)}
+        Dim info As New Label With {.Text = $"{GameTheme.SafeText(r, "nomor")}  •  Agen: {GameTheme.SafeText(r, "agen")}",
+            .Font = GameTheme.FontKecil(9), .ForeColor = GameTheme.TeksRedup, .AutoSize = True,
+            .MaximumSize = New Size(290, 0), .BackColor = isiKartu, .Margin = New Padding(0, 0, 0, 6)}
+        TambahBaris(susunan, judul)
+        TambahBaris(susunan, info)
+        TambahBaris(susunan, isi)
 
         Dim tgl = ""
         If Row.Table.Columns.Contains("dibuat_at") AndAlso Not IsDBNull(Row("dibuat_at")) Then tgl = Convert.ToDateTime(Row("dibuat_at")).ToString("dd/MM/yyyy HH:mm")
         Dim kaki As New Label With {.Text = $"Diminta: {tgl}", .Font = GameTheme.FontKecil(8.5),
-            .ForeColor = GameTheme.TeksRedup, .Location = New Point(14, y), .AutoSize = True, .BackColor = Color.Transparent}
-        Controls.Add(kaki)
-        y += 24
+            .ForeColor = GameTheme.TeksRedup, .AutoSize = True, .BackColor = isiKartu, .Margin = New Padding(0, 0, 0, 8)}
+        TambahBaris(susunan, kaki)
 
         If isMenunggu Then
             Dim btnProses As New Button With {
                 .Text = "PROSES / SERAHKAN",
-                .Location = New Point(14, y + 2),
-                .Size = New Size(290, 36),
+                .Dock = DockStyle.Fill,
+                .Height = 36,
                 .FlatStyle = FlatStyle.Flat,
                 .BackColor = Color.FromArgb(0, 77, 64),
                 .ForeColor = GameTheme.Teal,
                 .Font = GameTheme.FontIsi(9.5F, True),
-                .Cursor = Cursors.Hand
+                .Cursor = Cursors.Hand,
+                .Margin = New Padding(0)
             }
             btnProses.FlatAppearance.BorderColor = GameTheme.Teal
             AddHandler btnProses.Click, Sub(s, e) RaiseEvent ProsesClicked(Me)
-            Controls.Add(btnProses)
+            TambahBaris(susunan, btnProses)
         End If
 
         AddHandler Me.Click, Sub(s, e) RaiseEvent Dipilih(Me)
-        For Each c As Control In Controls
-            If Not TypeOf c Is Button Then
-                AddHandler c.Click, Sub(s, e) RaiseEvent Dipilih(Me)
-            End If
+        PasangKlikPilih(susunan)
+    End Sub
+
+    Private Sub TambahBaris(susunan As TableLayoutPanel, kontrol As Control)
+        susunan.RowCount += 1
+        susunan.RowStyles.Add(New RowStyle(SizeType.AutoSize))
+        susunan.Controls.Add(kontrol, 0, susunan.RowCount - 1)
+    End Sub
+
+    Private Sub PasangKlikPilih(kontrol As Control)
+        If Not TypeOf kontrol Is Button Then
+            AddHandler kontrol.Click, Sub(s, e) RaiseEvent Dipilih(Me)
+        End If
+        For Each anak As Control In kontrol.Controls
+            PasangKlikPilih(anak)
         Next
     End Sub
 End Class

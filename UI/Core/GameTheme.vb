@@ -186,11 +186,19 @@ Public Module GejalaAssets
 
     Public Function ForKode(kode As String) As Image
         Dim k = If(kode, "").Trim().ToLower()
+        Select Case k
+            Case "suara" : Return Muat("gejala_langkah.png")
+            Case "bau" : Return Muat("gejala_bau.png")
+            Case "elektronik" : Return Muat("gejala_lampu.png")
+            Case "poltergeist" : Return Muat("gejala_benda.png")
+            Case "penampakan" : Return Muat("gejala_wujud.png")
+            Case "kesurupan" : Return Muat("gejala_korban.png")
+        End Select
+
         If k.Contains("langkah") OrElse k.Contains("ketuk") Then Return Muat("gejala_langkah.png")
         If k.Contains("bau") OrElse k.Contains("melati") OrElse k.Contains("kemenyan") Then Return Muat("gejala_bau.png")
-        If k.Contains("lampu") OrElse k.Contains("listrik") OrElse k.Contains("wifi") Then Return Muat("gejala_lampu.png")
-        If k.Contains("benda") OrElse k.Contains("pintu") OrElse k.Contains("melayang") Then Return Muat("gejala_benda.png")
-        If k.Contains("wujud") OrElse k.Contains("penampakan") Then Return Muat("gejala_wujud.png")
+        If k.Contains("lampu") OrElse k.Contains("listrik") OrElse k.Contains("wifi") OrElse k.Contains("kedip") Then Return Muat("gejala_lampu.png")
+        If k.Contains("benda") OrElse k.Contains("pintu") OrElse k.Contains("melayang") OrElse k.Contains("bergerak") Then Return Muat("gejala_benda.png")
         If k.Contains("korban") OrElse k.Contains("kesurupan") OrElse k.Contains("serangan") Then Return Muat("gejala_korban.png")
         Return Muat("gejala_wujud.png")
     End Function

@@ -58,7 +58,7 @@ Partial Class OperatorPanel
         tabSelector.CharacterCasing = MaterialSkin.Controls.MaterialTabSelector.CustomCharacterCasing.Normal
         tabSelector.Depth = 0
         tabSelector.Dock = DockStyle.Top
-        tabSelector.Font = New Font("Roboto", 14.0F, FontStyle.Regular, GraphicsUnit.Pixel)
+        tabSelector.Font = New Font("Roboto", 14F, FontStyle.Regular, GraphicsUnit.Pixel)
         tabSelector.Location = New Point(0, 0)
         tabSelector.Margin = New Padding(4, 5, 4, 5)
         tabSelector.MouseState = MaterialSkin.MouseState.HOVER
@@ -79,7 +79,7 @@ Partial Class OperatorPanel
         tabControl.Multiline = True
         tabControl.Name = "tabControl"
         tabControl.SelectedIndex = 0
-        tabControl.Size = New Size(2497, 343)
+        tabControl.Size = New Size(2497, 859)
         tabControl.TabIndex = 1
         ' 
         ' tabLaporan
@@ -90,7 +90,7 @@ Partial Class OperatorPanel
         tabLaporan.Margin = New Padding(4, 5, 4, 5)
         tabLaporan.Name = "tabLaporan"
         tabLaporan.Padding = New Padding(17, 20, 17, 20)
-        tabLaporan.Size = New Size(2489, 305)
+        tabLaporan.Size = New Size(2489, 821)
         tabLaporan.TabIndex = 0
         tabLaporan.Text = "Laporan Baru"
         ' 
@@ -98,8 +98,8 @@ Partial Class OperatorPanel
         ' 
         tblLaporan.BackColor = Color.FromArgb(CByte(13), CByte(18), CByte(22))
         tblLaporan.ColumnCount = 2
-        tblLaporan.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 55.0F))
-        tblLaporan.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 45.0F))
+        tblLaporan.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 55F))
+        tblLaporan.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 45F))
         tblLaporan.Controls.Add(pnlLeftWrap, 0, 0)
         tblLaporan.Controls.Add(pnlPreview, 1, 0)
         tblLaporan.Dock = DockStyle.Fill
@@ -107,23 +107,23 @@ Partial Class OperatorPanel
         tblLaporan.Margin = New Padding(4, 5, 4, 5)
         tblLaporan.Name = "tblLaporan"
         tblLaporan.RowCount = 1
-        tblLaporan.RowStyles.Add(New RowStyle(SizeType.Percent, 100.0F))
-        tblLaporan.Size = New Size(2455, 265)
+        tblLaporan.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
+        tblLaporan.Size = New Size(2455, 781)
         tblLaporan.TabIndex = 0
         ' 
         ' pnlLeftWrap
         ' 
         pnlLeftWrap.BackColor = Color.FromArgb(CByte(13), CByte(18), CByte(22))
         pnlLeftWrap.ColumnCount = 1
-        pnlLeftWrap.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100.0F))
+        pnlLeftWrap.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
         pnlLeftWrap.Controls.Add(pnlFormKiri, 0, 0)
         pnlLeftWrap.Dock = DockStyle.Fill
         pnlLeftWrap.Location = New Point(0, 0)
         pnlLeftWrap.Margin = New Padding(0)
         pnlLeftWrap.Name = "pnlLeftWrap"
         pnlLeftWrap.RowCount = 1
-        pnlLeftWrap.RowStyles.Add(New RowStyle(SizeType.Percent, 100.0F))
-        pnlLeftWrap.Size = New Size(1350, 265)
+        pnlLeftWrap.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
+        pnlLeftWrap.Size = New Size(1350, 781)
         pnlLeftWrap.TabIndex = 0
         ' 
         ' pnlFormKiri
@@ -143,15 +143,15 @@ Partial Class OperatorPanel
         pnlFormKiri.Margin = New Padding(4, 5, 4, 5)
         pnlFormKiri.Name = "pnlFormKiri"
         pnlFormKiri.Padding = New Padding(6, 7, 6, 7)
-        pnlFormKiri.Size = New Size(921, 255)
+        pnlFormKiri.Size = New Size(921, 771)
         pnlFormKiri.TabIndex = 0
         pnlFormKiri.WrapContents = False
         ' 
         ' tblInputs
         ' 
         tblInputs.ColumnCount = 2
-        tblInputs.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 50.0F))
-        tblInputs.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 50.0F))
+        tblInputs.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 50F))
+        tblInputs.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 50F))
         tblInputs.Controls.Add(tKlien, 0, 0)
         tblInputs.Controls.Add(tKontak, 1, 0)
         tblInputs.Controls.Add(tProp, 0, 1)
@@ -162,9 +162,9 @@ Partial Class OperatorPanel
         tblInputs.Margin = New Padding(0, 0, 0, 7)
         tblInputs.Name = "tblInputs"
         tblInputs.RowCount = 3
-        tblInputs.RowStyles.Add(New RowStyle(SizeType.Absolute, 90.0F))
-        tblInputs.RowStyles.Add(New RowStyle(SizeType.Absolute, 90.0F))
-        tblInputs.RowStyles.Add(New RowStyle(SizeType.Absolute, 90.0F))
+        tblInputs.RowStyles.Add(New RowStyle(SizeType.Absolute, 90F))
+        tblInputs.RowStyles.Add(New RowStyle(SizeType.Absolute, 90F))
+        tblInputs.RowStyles.Add(New RowStyle(SizeType.Absolute, 90F))
         tblInputs.Size = New Size(909, 270)
         tblInputs.TabIndex = 0
         ' 
@@ -175,7 +175,7 @@ Partial Class OperatorPanel
         tKlien.CharacterCasing = CharacterCasing.Normal
         tKlien.Depth = 0
         tKlien.Dock = DockStyle.Fill
-        tKlien.Font = New Font("Microsoft Sans Serif", 16.0F, FontStyle.Regular, GraphicsUnit.Pixel)
+        tKlien.Font = New Font("Microsoft Sans Serif", 16F, FontStyle.Regular, GraphicsUnit.Pixel)
         tKlien.HideSelection = True
         tKlien.Hint = "Nama klien"
         tKlien.LeadingIcon = Nothing
@@ -206,7 +206,7 @@ Partial Class OperatorPanel
         tKontak.CharacterCasing = CharacterCasing.Normal
         tKontak.Depth = 0
         tKontak.Dock = DockStyle.Fill
-        tKontak.Font = New Font("Microsoft Sans Serif", 16.0F, FontStyle.Regular, GraphicsUnit.Pixel)
+        tKontak.Font = New Font("Microsoft Sans Serif", 16F, FontStyle.Regular, GraphicsUnit.Pixel)
         tKontak.HideSelection = True
         tKontak.Hint = "Kontak klien"
         tKontak.LeadingIcon = Nothing
@@ -237,7 +237,7 @@ Partial Class OperatorPanel
         tProp.CharacterCasing = CharacterCasing.Normal
         tProp.Depth = 0
         tProp.Dock = DockStyle.Fill
-        tProp.Font = New Font("Microsoft Sans Serif", 16.0F, FontStyle.Regular, GraphicsUnit.Pixel)
+        tProp.Font = New Font("Microsoft Sans Serif", 16F, FontStyle.Regular, GraphicsUnit.Pixel)
         tProp.HideSelection = True
         tProp.Hint = "Nama properti"
         tProp.LeadingIcon = Nothing
@@ -268,7 +268,7 @@ Partial Class OperatorPanel
         tAlamat.CharacterCasing = CharacterCasing.Normal
         tAlamat.Depth = 0
         tAlamat.Dock = DockStyle.Fill
-        tAlamat.Font = New Font("Microsoft Sans Serif", 16.0F, FontStyle.Regular, GraphicsUnit.Pixel)
+        tAlamat.Font = New Font("Microsoft Sans Serif", 16F, FontStyle.Regular, GraphicsUnit.Pixel)
         tAlamat.HideSelection = True
         tAlamat.Hint = "Alamat properti"
         tAlamat.LeadingIcon = Nothing
@@ -302,7 +302,7 @@ Partial Class OperatorPanel
         cProp.DropDownHeight = 174
         cProp.DropDownStyle = ComboBoxStyle.DropDownList
         cProp.DropDownWidth = 312
-        cProp.Font = New Font("Microsoft Sans Serif", 14.0F, FontStyle.Bold, GraphicsUnit.Pixel)
+        cProp.Font = New Font("Microsoft Sans Serif", 14F, FontStyle.Bold, GraphicsUnit.Pixel)
         cProp.ForeColor = Color.FromArgb(CByte(222), CByte(0), CByte(0), CByte(0))
         cProp.FormattingEnabled = True
         cProp.Hint = "Luas & jenis properti"
@@ -327,7 +327,7 @@ Partial Class OperatorPanel
         cEnt.DropDownHeight = 174
         cEnt.DropDownStyle = ComboBoxStyle.DropDownList
         cEnt.DropDownWidth = 312
-        cEnt.Font = New Font("Microsoft Sans Serif", 14.0F, FontStyle.Bold, GraphicsUnit.Pixel)
+        cEnt.Font = New Font("Microsoft Sans Serif", 14F, FontStyle.Bold, GraphicsUnit.Pixel)
         cEnt.ForeColor = Color.FromArgb(CByte(222), CByte(0), CByte(0), CByte(0))
         cEnt.FormattingEnabled = True
         cEnt.Hint = "Dugaan jenis entitas (katalog)"
@@ -391,7 +391,7 @@ Partial Class OperatorPanel
         tDesk.BackgroundImageLayout = ImageLayout.None
         tDesk.CharacterCasing = CharacterCasing.Normal
         tDesk.Depth = 0
-        tDesk.Font = New Font("Microsoft Sans Serif", 16.0F, FontStyle.Regular, GraphicsUnit.Pixel)
+        tDesk.Font = New Font("Microsoft Sans Serif", 16F, FontStyle.Regular, GraphicsUnit.Pixel)
         tDesk.HideSelection = True
         tDesk.Hint = "Deskripsi kejadian"
         tDesk.LeadingIcon = Nothing
@@ -445,22 +445,22 @@ Partial Class OperatorPanel
         pnlPreview.Name = "pnlPreview"
         pnlPreview.Padding = New Padding(29, 33, 29, 33)
         pnlPreview.Radius = 12
-        pnlPreview.Size = New Size(1088, 251)
+        pnlPreview.Size = New Size(1088, 767)
         pnlPreview.TabIndex = 1
-        pnlPreview.TebalBorder = 1.0F
+        pnlPreview.TebalBorder = 1F
         pnlPreview.WarnaBorder = Color.FromArgb(CByte(55), CByte(71), CByte(79))
         ' 
         ' preview
         ' 
         preview.BackColor = Color.Transparent
         preview.Dock = DockStyle.Fill
-        preview.Font = New Font("Consolas", 11.0F)
+        preview.Font = New Font("Consolas", 11F)
         preview.ForeColor = Color.FromArgb(CByte(236), CByte(239), CByte(241))
         preview.Location = New Point(29, 90)
         preview.Margin = New Padding(4, 0, 4, 0)
         preview.Name = "preview"
         preview.Padding = New Padding(3, 17, 3, 3)
-        preview.Size = New Size(1030, 128)
+        preview.Size = New Size(1030, 644)
         preview.TabIndex = 1
         preview.Text = "Memuat pratinjau analisis..."
         ' 
@@ -468,7 +468,7 @@ Partial Class OperatorPanel
         ' 
         lblPreviewJudul.BackColor = Color.Transparent
         lblPreviewJudul.Dock = DockStyle.Top
-        lblPreviewJudul.Font = New Font("Segoe UI", 12.0F, FontStyle.Bold)
+        lblPreviewJudul.Font = New Font("Segoe UI", 12F, FontStyle.Bold)
         lblPreviewJudul.ForeColor = Color.FromArgb(CByte(0), CByte(229), CByte(197))
         lblPreviewJudul.Location = New Point(29, 33)
         lblPreviewJudul.Margin = New Padding(4, 0, 4, 0)
@@ -500,14 +500,14 @@ Partial Class OperatorPanel
         ' 
         ' OperatorPanel
         ' 
-        AutoScaleDimensions = New SizeF(10.0F, 25.0F)
+        AutoScaleDimensions = New SizeF(10F, 25F)
         AutoScaleMode = AutoScaleMode.Font
         BackColor = Color.FromArgb(CByte(13), CByte(18), CByte(22))
         Controls.Add(tabControl)
         Controls.Add(tabSelector)
         Margin = New Padding(4, 5, 4, 5)
         Name = "OperatorPanel"
-        Size = New Size(2497, 423)
+        Size = New Size(2497, 939)
         tabControl.ResumeLayout(False)
         tabLaporan.ResumeLayout(False)
         tblLaporan.ResumeLayout(False)

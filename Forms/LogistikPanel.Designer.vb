@@ -156,11 +156,11 @@ Partial Class LogistikPanel
         papanStok.AutoScroll = True
         papanStok.BackColor = Color.FromArgb(CByte(13), CByte(18), CByte(22))
         papanStok.Dock = DockStyle.Fill
-        papanStok.Location = New Point(0, 57)
+        papanStok.Location = New Point(0, 41)
         papanStok.Margin = New Padding(6, 8, 6, 8)
         papanStok.Name = "papanStok"
         papanStok.Padding = New Padding(21, 18, 21, 18)
-        papanStok.Size = New Size(2489, 436)
+        papanStok.Size = New Size(2489, 452)
         papanStok.TabIndex = 1
         ' 
         ' barStok
@@ -173,7 +173,7 @@ Partial Class LogistikPanel
         barStok.Name = "barStok"
         barStok.Padding = New Padding(21, 12, 21, 12)
         barStok.Radius = 0
-        barStok.Size = New Size(2489, 57)
+        barStok.Size = New Size(2489, 41)
         barStok.TabIndex = 0
         barStok.TebalBorder = 1F
         barStok.WarnaBorder = Color.FromArgb(CByte(55), CByte(71), CByte(79))

@@ -138,7 +138,9 @@ End Module
 Public Class DlgForm
     Inherits MaterialForm
     Public ReadOnly Body As New FlowLayoutPanel With {.Dock = DockStyle.Fill, .FlowDirection = FlowDirection.TopDown, .WrapContents = False, .AutoScroll = True, .Padding = New Padding(8)}
-    Private ReadOnly Foot As New FlowLayoutPanel With {.Dock = DockStyle.Bottom, .Height = 56, .FlowDirection = FlowDirection.RightToLeft}
+    Public ReadOnly FooterLeft As New Label With {.Dock = DockStyle.Left, .AutoSize = True, .ForeColor = GameTheme.TeksRedup, .Font = New Font("Segoe UI", 9.5F), .TextAlign = ContentAlignment.MiddleLeft, .Padding = New Padding(14, 16, 0, 0)}
+    Private ReadOnly FootPanel As New Panel With {.Dock = DockStyle.Bottom, .Height = 56, .BackColor = Color.Transparent}
+    Private ReadOnly Foot As New FlowLayoutPanel With {.Dock = DockStyle.Right, .AutoSize = True, .FlowDirection = FlowDirection.RightToLeft, .Padding = New Padding(0, 8, 8, 0)}
     <System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)>
     Public Property OkAction As Func(Of Task)
 
@@ -152,8 +154,10 @@ Public Class DlgForm
         StartPosition = FormStartPosition.CenterParent
         Sizable = False
         MaterialSkinManager.Instance.AddFormToManage(Me)
+        FootPanel.Controls.Add(Foot)
+        FootPanel.Controls.Add(FooterLeft)
         Controls.Add(Body)
-        Controls.Add(Foot)
+        Controls.Add(FootPanel)
         Dim ok As New MaterialButton With {.Text = "Simpan", .AutoSize = True}
         Dim cancel As New MaterialButton With {.Text = "Batal", .AutoSize = True, .Type = MaterialButton.MaterialButtonType.Outlined}
         AddHandler ok.Click, Async Sub(s, e)
